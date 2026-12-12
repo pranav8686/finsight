@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}{{ listed.scheme_name if listed else 'Mutual fund' }}{% endblock %}
+{% block content %}
+<div class="detail" id="fund-root" data-code="{{ code }}">
+  <div class="detail-main">
+    <div class="stock-head">
+      <div>
+        <h1 class="stock-name" id="fund-name">{{ listed.scheme_name if listed else 'Loading fund…' }}</h1>
+        <span class="tag" id="fund-cat">Scheme {{ code }}</span>
+        <span class="muted small" id="fund-house"></span>
+      </div>
+      <div class="stock-price-box">
+        <span class="muted small">Latest NAV</span>
+        <span id="nav" class="stock-price">—</span>
+        <span id="navdate" class="muted small"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="range-tabs" id="range-tabs">
+        <button data-range="1M" type="button">1M</button>
+        <button data-range="6M" type="button">6M</button>
+        <button data-range="1Y" type="button">1Y</button>
+        <button data-range="3Y" type="button" class="active">3Y</button>
+        <button data-range="5Y" type="button">5Y</button>
+        <button data-range="ALL" type="button">All</button>
+      </div>
+      <div class="chart-wrap"><canvas id="navChart"></canvas></div>
+      <p id="chart-msg" class="muted small"></p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Returns</h3>
+      <div class="stats-grid" id="returns"><span class="muted">Loading…</span></div>
+      <p class="muted small">Up to 1 year: absolute return. Beyond 1 year: annualised (CAGR). NAVs are published once per day by the fund house.</p>
+      <a class="btn-secondary small" id="sip-link" href="{{ url_for('features.calculators') }}">Plan a SIP in this fund →</a>
+    </div>
+  </div>
+
+  <aside class="detail-side">
+    <div class="card trade-card">
+      {% if session.get('investor_id') %}
+        {% if portfolios %}
+        <form method="POST" action="{{ url_for('features.trade') }}" id="trade-form">
+          <input type="hidden" name="kind" value="fund">
+          <input type="hidden" name="ref" value="{{ code }}">
+          <input type="hidden" name="back" value="{{ request.path }}">
+          <div class="seg">
+            <label><input type="radio" name="txn_type" value="BUY" checked><span>Invest</span></label>
+            <label><input type="radio" name="txn_type" value="SELL"><span>Redeem</span></label>
+          </div>
+          <div class="field"><label>Portfolio</label>
+            <select name="portfolio_id">
+              {% for p in portfolios %}<option value="{{ p.portfolio_id }}">{{ p.portfolio_name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field" id="amt-field"><label>Amount (₹)</label>
+            <input type="number" name="amount" id="amt" min="100" step="100" value="5000">
+          </div>
+          <div class="field" id="qty-field" hidden><label>Units to redeem</label>
+            <input type="number" name="quantity" id="units" min="0.0001" step="0.0001" value="1">
+          </div>
+          <div class="est" id="est">Approx. units <b id="est-units">—</b></div>
+          <button type="submit" class="btn-buy" id="trade-btn">Invest</button>
+          <p class="muted small">You hold {{ '%g'|format(held_units) }} units. Executed at the latest NAV through your stored procedures.</p>
+        </form>
+        {% else %}
+          <p class="muted">You have no portfolio yet.</p>
+        {% endif %}
+      {% else %}
+        <h3 class="card-title">Invest in this fund</h3>
+        <p class="muted">Log in to invest.</p>
+        <a class="btn-primary" href="{{ url_for('login', next=request.path) }}">Login</a>
+      {% endif %}
+    </div>
+
+    {% if session.get('investor_id') %}
+    <div class="card">
+      {% if in_watchlist %}
+        <p class="muted small">✓ In your watchlist — <a href="{{ url_for('features.watchlist') }}">manage</a></p>
+      {% else %}
+        <form method="POST" action="{{ url_for('features.watchlist_add') }}">
+          <input type="hidden" name="kind" value="fund"><input type="hidden" name="ref" value="{{ code }}">
+          <input type="hidden" name="back" value="{{ request.path }}">
+          <button type="submit" class="btn-secondary full-btn">＋ Add to watchlist</button>
+        </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='fund.js') }}"></script>{% endblock %}

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fs-theme')||'light');}catch(e){}})();</script>
+<title>Sign Up — FinSight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-body">
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="auth-card">
+    <div class="wordmark auth-wordmark">
+      <span class="dot"></span> FinSight
+    </div>
+    <h1 class="auth-title">Create your account</h1>
+    <p class="auth-subtitle">You'll get a starter portfolio to begin tracking real holdings right away.</p>
+
+    <form method="POST" class="auth-form">
+      <div class="form-field full">
+        <label>Full Name</label>
+        <input type="text" name="name" required autofocus>
+      </div>
+      <div class="form-field full">
+        <label>Email</label>
+        <input type="email" name="email" required>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Phone</label>
+          <input type="tel" name="phone">
+        </div>
+        <div class="form-field">
+          <label>Date of Birth</label>
+          <input type="date" name="dob">
+        </div>
+      </div>
+      <div class="form-field full">
+        <label>Risk Profile</label>
+        <select name="risk_profile">
+          <option value="LOW">Low</option>
+          <option value="MEDIUM" selected>Medium</option>
+          <option value="HIGH">High</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Password</label>
+          <input type="password" name="password" required>
+        </div>
+        <div class="form-field">
+          <label>Confirm Password</label>
+          <input type="password" name="confirm_password" required>
+        </div>
+      </div>
+      <button type="submit" class="btn-primary full">Sign Up</button>
+    </form>
+
+    <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+    <p class="auth-switch"><a href="{{ url_for('features.home') }}">← Back to FinSight</a></p>
+  </div>
+
+</body>
+</html>

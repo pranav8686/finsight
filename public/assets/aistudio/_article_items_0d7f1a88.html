@@ -1,0 +1,6 @@
+{% if feed.status == 'archive' %}<p>Live feed unavailable · Previously published article</p>
+{% elif feed.status == 'unavailable' %}<p>News provider unavailable. Try again or browse the publisher feed below.</p>
+{% else %}<p>{{ 'Cached headlines' if feed.status == 'cached' else 'Google News RSS' }} · Retrieved {{feed.fetched}}</p>{% endif %}
+{% for item in feed.data %}<article class="card full" data-story><small>{{item.publisher or 'Google News'}} · <time datetime="{{item.published}}">{{item.published}}</time></small>
+<h2><a class="market-link" href="{{item.url}}" target="_blank" rel="noopener noreferrer">{{item.title}} ↗</a></h2><a class="market-link" href="{{url_for('lab.index',tool='headline',title=item.title,publisher=item.publisher,published=item.published)}}">Test this headline ↗</a></article>
+{% else %}{% if feed.status != 'unavailable' %}<p>No dated articles were returned for this topic.</p>{% endif %}{% endfor %}

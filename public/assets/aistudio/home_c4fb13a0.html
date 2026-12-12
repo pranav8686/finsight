@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Explore{% endblock %}
+{% block content %}
+
+<section class="hero-search">
+  <h1>Invest in stocks &amp; mutual funds</h1>
+  <p class="muted">Search any NSE stock or mutual fund scheme, view charts, and place paper trades that run through your MySQL stored procedures.</p>
+  <div class="nav-search wide">
+    <input id="hero-search" type="search" placeholder="Try “Reliance”, “TCS” or “HDFC Flexi Cap”" autocomplete="off" aria-label="Search">
+    <div class="search-dropdown" hidden></div>
+  </div>
+  <div class="chips">
+    <a class="chip-link" href="{{ url_for('markets') }}?tab=funds&q=flexi cap">Flexi Cap funds</a>
+    <a class="chip-link" href="{{ url_for('markets') }}?tab=funds&q=small cap">Small Cap funds</a>
+    <a class="chip-link" href="{{ url_for('markets') }}?tab=funds&q=index fund">Index funds</a>
+    <a class="chip-link" href="{{ url_for('markets') }}?tab=funds&q=elss">ELSS tax savers</a>
+    <a class="chip-link" href="{{ url_for('features.calculators') }}">SIP calculator</a>
+  </div>
+</section>
+
+{% if summary %}
+<section class="card summary-card">
+  <div>
+    <span class="label">Your portfolio value</span>
+    <span class="big-number">₹{{ "{:,.2f}".format(summary.current) }}</span>
+    <span class="{{ 'positive' if summary.pnl >= 0 else 'negative' }} mono">
+      {{ '+' if summary.pnl >= 0 else '−' }}₹{{ "{:,.0f}".format(summary.pnl|abs) }} ({{ "%.2f"|format(summary.pnl_pct) }}%) all-time
+    </span>
+  </div>
+  <div class="summary-meta">
+    <div><span class="label">Invested</span><b class="mono">₹{{ "{:,.0f}".format(summary.invested) }}</b></div>
+    <div><span class="label">Holdings</span><b class="mono">{{ summary.n }}</b></div>
+    <a class="btn-primary small" href="{{ url_for('studio.overview') }}#portfolio">View portfolio</a>
+  </div>
+</section>
+{% else %}
+<section class="card summary-card">
+  <div>
+    <span class="label">Get started</span>
+    <span class="big-text">Log in to see your portfolio, watchlist, orders and alerts.</span>
+    <span class="muted small">Seeded sample investors can log in with the demo password from the README.</span>
+  </div>
+  <div class="summary-meta">
+    <a class="btn-secondary small" href="{{ url_for('login') }}">Login</a>
+    <a class="btn-primary small" href="{{ url_for('signup') }}">Sign Up</a>
+  </div>
+</section>
+{% endif %}
+
+<h2 class="section-title">Market indices</h2>
+<div class="tiles" id="index-cards"><div class="tile muted">Loading…</div></div>
+
+<div class="grid-2">
+  <div>
+    <h2 class="section-title">Top gainers <span class="muted small">NIFTY 50</span></h2>
+    <div class="card list-card" id="gainers"><p class="muted">Loading…</p></div>
+  </div>
+  <div>
+    <h2 class="section-title">Top losers <span class="muted small">NIFTY 50</span></h2>
+    <div class="card list-card" id="losers"><p class="muted">Loading…</p></div>
+  </div>
+</div>
+
+<h2 class="section-title">Products &amp; tools</h2>
+<div class="tiles tools">
+  <a class="tile link-tile" href="{{ url_for('markets') }}"><b>Stocks &amp; Funds</b><span>Browse every NSE stock and mutual fund</span></a>
+  <a class="tile link-tile" href="{{ url_for('features.watchlist') }}"><b>Watchlist</b><span>Track the names you care about</span></a>
+  <a class="tile link-tile" href="{{ url_for('features.orders') }}"><b>Orders</b><span>Trade history and dividends</span></a>
+  <a class="tile link-tile" href="{{ url_for('features.alerts') }}"><b>Price alerts</b><span>Get flagged at your target price</span></a>
+  <a class="tile link-tile" href="{{ url_for('features.calculators') }}"><b>SIP &amp; lumpsum</b><span>Plan returns for any goal</span></a>
+  <a class="tile link-tile" href="{{ url_for('dashboard') }}"><b>Data explorer</b><span>Schema, queries, views, MongoDB</span></a>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='home.js') }}"></script>{% endblock %}

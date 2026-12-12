@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<h1 class="page-title">Orders &amp; dividends</h1>
+
+<div class="tiles">
+  <div class="tile"><span class="label">Orders placed</span><b class="mono big">{{ rows|length }}</b></div>
+  <div class="tile"><span class="label">Total bought</span><b class="mono big">₹{{ "{:,.0f}".format(bought) }}</b></div>
+  <div class="tile"><span class="label">Total sold</span><b class="mono big">₹{{ "{:,.0f}".format(sold) }}</b></div>
+  <div class="tile"><span class="label">Dividends (est.)</span><b class="mono big positive">₹{{ "{:,.2f}".format(dividend_total) }}</b></div>
+</div>
+
+<h2 class="section-title">Order history</h2>
+<div class="panel">
+  <table>
+    <thead><tr><th>#</th><th>Date</th><th>Type</th><th>Instrument</th><th>Portfolio</th><th>Qty</th><th>Price</th><th>Amount</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="mono">{{ r.txn_id }}</td>
+        <td class="mono">{{ r.txn_date }}</td>
+        <td><span class="badge {{ 'buy' if r.txn_type == 'BUY' else 'sell' }}">{{ r.txn_type }}</span></td>
+        <td><b>{{ r.symbol }}</b> <span class="muted">{{ r.name }}</span></td>
+        <td>{{ r.portfolio_name }}</td>
+        <td class="mono">{{ '%g'|format(r.quantity|float) }}</td>
+        <td class="mono">₹{{ "{:,.2f}".format(r.price) }}</td>
+        <td class="mono">₹{{ "{:,.2f}".format(r.amount) }}</td>
+        <td><span class="badge {{ r.txn_status|lower }}">{{ r.txn_status }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="empty-state">No orders yet. Open any stock or fund and place a paper trade.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="section-title">Dividends on your holdings <span class="muted small">based on current quantity</span></h2>
+<div class="panel">
+  <table>
+    <thead><tr><th>Record date</th><th>Instrument</th><th>Per share</th><th>Your qty</th><th>Estimated dividend</th></tr></thead>
+    <tbody>
+      {% for d in dividends %}
+      <tr>
+        <td class="mono">{{ d.record_date }}</td>
+        <td><b>{{ d.symbol }}</b> <span class="muted">{{ d.name }}</span></td>
+        <td class="mono">₹{{ "{:,.2f}".format(d.amount_per_share) }}</td>
+        <td class="mono">{{ '%g'|format(d.qty|float) }}</td>
+        <td class="mono positive">₹{{ "{:,.2f}".format(d.total) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty-state">No dividends recorded for your holdings.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

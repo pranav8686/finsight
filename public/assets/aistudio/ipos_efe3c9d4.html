@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPO calendar | FinSight</title>
+<script>try {document.documentElement.dataset.theme=localStorage.getItem("fs-theme")==="dark"?"dark":"light"} catch (_) {}</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='studio.css') }}">
+<script defer src="{{ url_for('static', filename='product.js') }}"></script>
+<script defer src="{{ url_for('static', filename='ipos.js') }}"></script>
+</head>
+<body>
+{% include "_product_header.html" %}
+<main class="market-overview">
+<div class="heading"><h1>IPO calendar</h1><a class="market-link" href="https://www.nseindia.in/market-data/all-upcoming-issues-ipo">NSE issue calendar ↗</a></div>
+<nav class="section-nav" aria-label="IPO status">{% for key, label in [('open','Open now'),('upcoming','Upcoming'),('closed','Closed'),('listed','Listed'),('saved','Watchlist'),('archive','Historical example')] %}
+<a href="{{ url_for('research.ipo_desk', status=key) }}" {% if key==status %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+{% if status == 'archive' %}<p class="full">Archived issue terms from 2024.</p>
+{% elif result.status == 'snapshot' %}<p class="full">Published IPO calendar as of 6 December 2026. Status reflects that date. Live refresh unavailable.</p>
+{% elif status == 'saved' %}<p class="full">Saved issue details reflect the terms available when you bookmarked them.</p>
+{% else %}<p class="full">ipoalerts · {% if preview %}Public preview · Up to one issue per status. {% endif %}{% if result.fetched %}{{ 'Cached' if result.status=='cached' else 'Retrieved' }} {{ result.fetched }}{% endif %}</p>{% endif %}
+{% if result.status=='unavailable' %}<div class="card full"><h2>IPO feed unavailable</h2><p>Check the NSE calendar for current issues, or explore a <a class="market-link" href="?status=archive">verified historical IPO</a>.</p></div>{% endif %}
+<div id="ipo-cards" class="ipo-cards" data-status="{{ status }}"></div>
+<script id="ipo-records" type="application/json">{{ (result.data['items'] if result.data else []) | tojson }}</script>
+{% if result.data and result.data.pages > 1 %}<nav class="section-nav">{% if page>1 %}<a href="?status={{ status }}&page={{ page-1 }}">Previous</a>{% endif %}{% if page<result.data.pages and page<100 %}<a href="?status={{ status }}&page={{ page+1 }}">Next</a>{% endif %}</nav>{% endif %}
+<section class="card full"><h2>IPO premium lab</h2><p>Grey-market premiums are unofficial. Enter your own hypothetical listing price to explore the gross outcome on allotted shares.</p>
+<div class="alert-form"><label>Issue price (₹)<input id="issue" type="number" min="0.01" step=".01" value="100"></label><label>Hypothetical listing price (₹)<input id="listing" type="number" min="0" step=".01" value="110"></label><label>Allotted shares<input id="units" type="number" min="1" step="1" value="10"></label></div>
+<p><output id="premium-result"></output></p><p><a class="market-link" href="{{url_for('research.ipo_desk')}}">IPO calendar</a> · <a class="market-link" href="https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1795441481174.pdf">SEBI advisory on grey-market premiums ↗</a></p></section>
+<footer>FinSight · Indian public issues</footer>
+</main></body></html>

@@ -1,0 +1,6 @@
+{
+  "name": "FinSight",
+  "description": "Indian market intelligence, headline impact simulator, portfolio tracker, Decision Lab, IPO calendar, and paper trading studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

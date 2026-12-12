@@ -1,0 +1,387 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9._:-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'preferredLanguage', 'darkTheme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'preferredLanguage', 'darkTheme', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidString(data.displayName, 1, 80)
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (data.preferredLanguage == 'en' || data.preferredLanguage == 'mr')
+        && data.darkTheme is bool
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHolding(data) {
+      return data.keys().hasAll(['market', 'symbol', 'name', 'sector', 'quantity', 'averagePrice', 'markPrice', 'asOf', 'targetWeight', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['market', 'symbol', 'name', 'sector', 'quantity', 'averagePrice', 'markPrice', 'asOf', 'targetWeight', 'createdAt', 'updatedAt'])
+        && (data.market == 'NSE' || data.market == 'BSE' || data.market == 'MF')
+        && isValidString(data.symbol, 1, 40)
+        && isValidString(data.name, 1, 140)
+        && isValidString(data.sector, 1, 80)
+        && data.quantity is number && data.quantity > 0 && data.quantity <= 10000000
+        && data.averagePrice is number && data.averagePrice > 0 && data.averagePrice <= 10000000
+        && data.markPrice is number && data.markPrice > 0 && data.markPrice <= 10000000
+        && isValidString(data.asOf, 4, 32)
+        && data.targetWeight is number && data.targetWeight >= 0 && data.targetWeight <= 100
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDisclosure(data) {
+      return data.keys().hasAll(['fund', 'symbol', 'weight', 'disclosureDate', 'createdAt'])
+        && data.keys().hasOnly(['fund', 'symbol', 'weight', 'disclosureDate', 'createdAt'])
+        && isValidString(data.fund, 1, 140)
+        && isValidString(data.symbol, 1, 40)
+        && data.weight is number && data.weight > 0 && data.weight <= 100
+        && isValidString(data.disclosureDate, 4, 32)
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidWatchlistItem(data) {
+      return data.keys().hasAll(['symbol', 'market', 'name', 'kind', 'createdAt'])
+        && data.keys().hasOnly(['symbol', 'market', 'name', 'kind', 'createdAt'])
+        && isValidString(data.symbol, 1, 40)
+        && (data.market == 'NSE' || data.market == 'BSE' || data.market == 'MF')
+        && isValidString(data.name, 1, 140)
+        && (data.kind == 'stock' || data.kind == 'fund')
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPriceAlert(data) {
+      return data.keys().hasAll(['symbol', 'direction', 'targetPaise', 'triggeredDay', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['symbol', 'direction', 'targetPaise', 'triggeredDay', 'createdAt', 'updatedAt'])
+        && isValidString(data.symbol, 1, 40)
+        && (data.direction == 'above' || data.direction == 'below')
+        && data.targetPaise is int && data.targetPaise > 0 && data.targetPaise <= 1000000000
+        && data.triggeredDay is int && data.triggeredDay >= 0 && data.triggeredDay <= 365
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDecisionEntry(data) {
+      return data.keys().hasAll(['day', 'symbol', 'choice', 'reason', 'createdAt'])
+        && data.keys().hasOnly(['day', 'symbol', 'choice', 'reason', 'createdAt'])
+        && data.day is int && data.day >= 0 && data.day <= 365
+        && isValidString(data.symbol, 1, 40)
+        && isValidString(data.choice, 1, 40)
+        && isValidString(data.reason, 1, 400)
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPaperAccount(data) {
+      return data.keys().hasAll(['cashPaise', 'contributedPaise', 'realizedPaise', 'day', 'lastLedgerRef', 'updatedAt'])
+        && data.keys().hasOnly(['cashPaise', 'contributedPaise', 'realizedPaise', 'day', 'lastLedgerRef', 'updatedAt'])
+        && data.cashPaise is int && data.cashPaise >= 0 && data.cashPaise <= 5000000000
+        && data.contributedPaise is int && data.contributedPaise >= 0 && data.contributedPaise <= 5000000000
+        && data.realizedPaise is int && data.realizedPaise >= -5000000000 && data.realizedPaise <= 5000000000
+        && data.day is int && data.day >= 1 && data.day <= 365
+        && isValidString(data.lastLedgerRef, 1, 128)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPaperHolding(data, symbolId) {
+      return data.keys().hasAll(['symbol', 'qty', 'costPaise', 'updatedAt'])
+        && data.keys().hasOnly(['symbol', 'qty', 'costPaise', 'updatedAt'])
+        && data.symbol == symbolId
+        && isValidString(data.symbol, 1, 40)
+        && data.qty is int && data.qty >= 0 && data.qty <= 10000000
+        && data.costPaise is int && data.costPaise >= 0 && data.costPaise <= 5000000000
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPaperTrade(data, tokenId) {
+      return data.keys().hasAll(['token', 'day', 'symbol', 'side', 'qty', 'pricePaise', 'cashAfterPaise', 'realizedPaise', 'createdAt'])
+        && data.keys().hasOnly(['token', 'day', 'symbol', 'side', 'qty', 'pricePaise', 'cashAfterPaise', 'realizedPaise', 'createdAt'])
+        && data.token == tokenId
+        && data.day is int && data.day >= 1 && data.day <= 365
+        && isValidString(data.symbol, 1, 40)
+        && (data.side == 'BUY' || data.side == 'SELL')
+        && data.qty is int && data.qty > 0 && data.qty <= 1000000
+        && data.pricePaise is int && data.pricePaise > 0 && data.pricePaise <= 100000000
+        && data.cashAfterPaise is int && data.cashAfterPaise >= 0 && data.cashAfterPaise <= 5000000000
+        && data.realizedPaise is int && data.realizedPaise >= -5000000000 && data.realizedPaise <= 5000000000
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidWalletFlow(data, refId) {
+      return data.keys().hasAll(['reference', 'amountPaise', 'kind', 'balanceAfterPaise', 'createdAt'])
+        && data.keys().hasOnly(['reference', 'amountPaise', 'kind', 'balanceAfterPaise', 'paymentId', 'orderId', 'createdAt'])
+        && data.reference == refId
+        && data.amountPaise is int && data.amountPaise != 0
+        && data.amountPaise >= -50000000 && data.amountPaise <= 50000000
+        && (data.kind == 'deposit' || data.kind == 'withdraw' || data.kind == 'razorpay_test')
+        && ((data.kind == 'withdraw' && data.amountPaise < 0) || (data.kind != 'withdraw' && data.amountPaise > 0))
+        && data.balanceAfterPaise is int && data.balanceAfterPaise >= 0 && data.balanceAfterPaise <= 5000000000
+        && (!('paymentId' in data) || (data.paymentId is string && data.paymentId.size() <= 100))
+        && (!('orderId' in data) || (data.orderId is string && data.orderId.size() <= 100))
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSavedIpo(data) {
+      return data.keys().hasAll(['name', 'symbol', 'band', 'lot', 'openDate', 'closeDate', 'listingDate', 'createdAt'])
+        && data.keys().hasOnly(['name', 'symbol', 'band', 'lot', 'openDate', 'closeDate', 'listingDate', 'url', 'createdAt'])
+        && isValidString(data.name, 1, 140)
+        && isValidString(data.symbol, 1, 40)
+        && isValidString(data.band, 1, 60)
+        && data.lot is int && data.lot > 0 && data.lot <= 100000
+        && isValidString(data.openDate, 4, 32)
+        && isValidString(data.closeDate, 4, 32)
+        && isValidString(data.listingDate, 4, 32)
+        && (!('url' in data) || (data.url is string && data.url.size() <= 300))
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidRoom(room) {
+      return room == 'traders' || room == 'sip' || room == 'long_term' || room == 'ipo' || room == 'new_investors';
+    }
+
+    function isValidCommunityPost(data) {
+      return data.keys().hasAll(['room', 'authorId', 'authorName', 'title', 'body', 'voteCount', 'replyCount', 'reported', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['room', 'authorId', 'authorName', 'title', 'body', 'voteCount', 'replyCount', 'reported', 'createdAt', 'updatedAt'])
+        && isValidRoom(data.room)
+        && isValidString(data.authorId, 1, 128)
+        && isValidString(data.authorName, 1, 80)
+        && isValidString(data.title, 3, 120)
+        && isValidString(data.body, 5, 2000)
+        && data.voteCount is int && data.voteCount >= 0 && data.voteCount <= 1000000
+        && data.replyCount is int && data.replyCount >= 0 && data.replyCount <= 1000000
+        && data.reported is bool
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCommunityReply(data, postId) {
+      return data.keys().hasAll(['postId', 'authorId', 'authorName', 'body', 'createdAt'])
+        && data.keys().hasOnly(['postId', 'authorId', 'authorName', 'body', 'createdAt'])
+        && data.postId == postId
+        && isValidString(data.authorId, 1, 128)
+        && isValidString(data.authorName, 1, 80)
+        && isValidString(data.body, 2, 1000)
+        && isValidTimestamp(data.createdAt);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'email', 'preferredLanguage', 'darkTheme', 'updatedAt']);
+      allow delete: if isOwner(userId);
+
+      match /holdings/{holdingId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(holdingId) && isValidHolding(request.resource.data);
+        allow update: if isOwner(userId)
+          && isValidHolding(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(userId);
+      }
+
+      match /disclosures/{disclosureId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(disclosureId) && isValidDisclosure(request.resource.data);
+        allow update: if false;
+        allow delete: if isOwner(userId);
+      }
+
+      match /watchlists/{watchId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(watchId) && isValidWatchlistItem(request.resource.data);
+        allow update: if false;
+        allow delete: if isOwner(userId);
+      }
+
+      match /alerts/{alertId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(alertId) && isValidPriceAlert(request.resource.data);
+        allow update: if isOwner(userId)
+          && isValidPriceAlert(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['targetPaise', 'direction', 'triggeredDay', 'updatedAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /decisions/{decisionId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(decisionId) && isValidDecisionEntry(request.resource.data);
+        allow update: if false;
+        allow delete: if isOwner(userId);
+      }
+
+      match /paperAccount/{stateId} {
+        allow read: if isOwner(userId) && stateId == 'state';
+        // Initial account creation must start with exact ₹1,00,000 opening paper balance
+        allow create: if isOwner(userId)
+          && stateId == 'state'
+          && isValidPaperAccount(request.resource.data)
+          && request.resource.data.cashPaise == 10000000
+          && request.resource.data.contributedPaise == 10000000
+          && request.resource.data.realizedPaise == 0
+          && request.resource.data.day == 12
+          && request.resource.data.lastLedgerRef == 'init';
+        // Wallet mutations MUST be backed by a new atomic immutable ledger entry (walletFlows or paperTrades)
+        allow update: if isOwner(userId)
+          && stateId == 'state'
+          && isValidPaperAccount(request.resource.data)
+          && (
+            // Advancing replay day only (no wallet balance change)
+            (
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['day', 'updatedAt'])
+              && request.resource.data.cashPaise == resource.data.cashPaise
+              && request.resource.data.contributedPaise == resource.data.contributedPaise
+              && request.resource.data.realizedPaise == resource.data.realizedPaise
+            )
+            // Atomic deposit/withdraw backed by a newly created walletFlows/{ref}
+            || (
+              request.resource.data.lastLedgerRef != resource.data.lastLedgerRef
+              && request.resource.data.realizedPaise == resource.data.realizedPaise
+              && request.resource.data.day == resource.data.day
+              && !exists(/databases/$(database)/documents/users/$(userId)/walletFlows/$(request.resource.data.lastLedgerRef))
+              && existsAfter(/databases/$(database)/documents/users/$(userId)/walletFlows/$(request.resource.data.lastLedgerRef))
+              && request.resource.data.cashPaise == resource.data.cashPaise + getAfter(/databases/$(database)/documents/users/$(userId)/walletFlows/$(request.resource.data.lastLedgerRef)).data.amountPaise
+              && request.resource.data.contributedPaise == resource.data.contributedPaise + getAfter(/databases/$(database)/documents/users/$(userId)/walletFlows/$(request.resource.data.lastLedgerRef)).data.amountPaise
+            )
+            // Atomic paper trade backed by a newly created paperTrades/{token}
+            || (
+              request.resource.data.lastLedgerRef != resource.data.lastLedgerRef
+              && request.resource.data.contributedPaise == resource.data.contributedPaise
+              && !exists(/databases/$(database)/documents/users/$(userId)/paperTrades/$(request.resource.data.lastLedgerRef))
+              && existsAfter(/databases/$(database)/documents/users/$(userId)/paperTrades/$(request.resource.data.lastLedgerRef))
+              && request.resource.data.cashPaise == getAfter(/databases/$(database)/documents/users/$(userId)/paperTrades/$(request.resource.data.lastLedgerRef)).data.cashAfterPaise
+              && request.resource.data.realizedPaise == getAfter(/databases/$(database)/documents/users/$(userId)/paperTrades/$(request.resource.data.lastLedgerRef)).data.realizedPaise
+            )
+          );
+        allow delete: if false;
+      }
+
+      match /paperHoldings/{symbol} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(symbol) && isValidPaperHolding(request.resource.data, symbol);
+        allow update: if isOwner(userId) && isValidPaperHolding(request.resource.data, symbol);
+        allow delete: if isOwner(userId);
+      }
+
+      match /paperTrades/{token} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(token) && isValidPaperTrade(request.resource.data, token);
+        allow update, delete: if false;
+      }
+
+      match /walletFlows/{reference} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(reference) && isValidWalletFlow(request.resource.data, reference);
+        allow update, delete: if false;
+      }
+
+      match /savedIpos/{ipoId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(ipoId) && isValidSavedIpo(request.resource.data);
+        allow update: if false;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    match /communityPosts/{postId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && isValidId(postId)
+        && isValidCommunityPost(request.resource.data)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.voteCount == 0
+        && request.resource.data.replyCount == 0
+        && request.resource.data.reported == false;
+      allow update: if isAuthenticated()
+        && isValidCommunityPost(request.resource.data)
+        && request.resource.data.authorId == resource.data.authorId
+        && request.resource.data.room == resource.data.room
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          // Author editing title/body
+          (
+            request.auth.uid == resource.data.authorId
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'updatedAt'])
+          )
+          // Bounded upvote/unvote
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voteCount', 'updatedAt'])
+            && (request.resource.data.voteCount == resource.data.voteCount + 1 || request.resource.data.voteCount == resource.data.voteCount - 1)
+          )
+          // Bounded reply count increment
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replyCount', 'updatedAt'])
+            && request.resource.data.replyCount == resource.data.replyCount + 1
+          )
+          // Moderation report flag
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reported', 'updatedAt'])
+            && resource.data.reported == false
+            && request.resource.data.reported == true
+          )
+        );
+      allow delete: if isAuthenticated() && resource.data.authorId == request.auth.uid;
+
+      match /replies/{replyId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated()
+          && isValidId(replyId)
+          && isValidCommunityReply(request.resource.data, postId)
+          && request.resource.data.authorId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isAuthenticated() && resource.data.authorId == request.auth.uid;
+      }
+
+      match /votes/{voterId} {
+        allow read: if isAuthenticated();
+        allow create: if isOwner(voterId)
+          && request.resource.data.keys().hasAll(['voterId', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['voterId', 'createdAt'])
+          && request.resource.data.voterId == request.auth.uid
+          && isValidTimestamp(request.resource.data.createdAt);
+        allow update: if false;
+        allow delete: if isOwner(voterId);
+      }
+    }
+
+    match /communityReports/{reportId} {
+      allow read: if isAuthenticated() && resource.data.reporterId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidId(reportId)
+        && request.resource.data.keys().hasAll(['postId', 'reporterId', 'reason', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['postId', 'reporterId', 'reason', 'createdAt'])
+        && isValidString(request.resource.data.postId, 1, 128)
+        && request.resource.data.reporterId == request.auth.uid
+        && isValidString(request.resource.data.reason, 3, 300)
+        && isValidTimestamp(request.resource.data.createdAt);
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

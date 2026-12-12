@@ -1,0 +1,19 @@
+.research-hero h1 { margin-top: 16px; color: var(--text); max-width: 720px; font-size: clamp(30px, 5vw, 62px); font-weight: 750; line-height: 1.04; letter-spacing: -.065em; }
+.research-hero p { margin-top: 12px; line-height: 1.55; }
+.quote-grid, .broker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 9px; margin-top: 23px; }
+.quote-card { display: grid; align-content: start; gap: 5px; padding: 13px; background: var(--raised); border: 1px solid var(--border); border-radius: 12px; }
+.quote-card strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.quote-card span, .quote-card small { font-size: 12px; color: var(--muted); }
+.quote-card .positive { color: var(--mint); }
+.quote-card .negative { color: var(--red); }
+.quote-card a, #news a, .source-line a { color: var(--mint); }
+.headline { border-top: 1px solid var(--border); padding: 14px 0; }
+.headline:first-child { margin-top: 13px; }
+.headline h3 { margin: 0; line-height: 1.5; }
+.headline .secondary { display: inline-block; margin-top: 8px; }
+.research-steps { display: grid; gap: 14px; padding-left: 21px; }
+.research-steps span { display: block; font-size: 13px; color: var(--muted); margin-top: 5px; }
+.research-form { margin: 16px 0; max-width: 480px; }
+.research-form div { display: flex; gap: 8px; margin-top: 5px; }
+#fund-comparison .quote-card button { justify-self: start; margin-top: 4px; }
+#fund-data th:first-child { white-space: normal; }

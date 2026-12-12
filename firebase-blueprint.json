@@ -1,0 +1,281 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated FinSight user profile and UI preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "mr"] },
+        "darkTheme": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "preferredLanguage", "darkTheme", "createdAt", "updatedAt"]
+    },
+    "UserHolding": {
+      "title": "UserHolding",
+      "description": "Private equity or mutual fund holding scoped to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "market": { "type": "string", "enum": ["NSE", "BSE", "MF"] },
+        "symbol": { "type": "string" },
+        "name": { "type": "string" },
+        "sector": { "type": "string" },
+        "quantity": { "type": "number" },
+        "averagePrice": { "type": "number" },
+        "markPrice": { "type": "number" },
+        "asOf": { "type": "string" },
+        "targetWeight": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["market", "symbol", "name", "sector", "quantity", "averagePrice", "markPrice", "asOf", "targetWeight", "createdAt", "updatedAt"]
+    },
+    "FundDisclosure": {
+      "title": "FundDisclosure",
+      "description": "Dated mutual fund underlying holding weight imported by the user.",
+      "type": "object",
+      "properties": {
+        "fund": { "type": "string" },
+        "symbol": { "type": "string" },
+        "weight": { "type": "number" },
+        "disclosureDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fund", "symbol", "weight", "disclosureDate", "createdAt"]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "Tracked stock or mutual fund in the user's private watchlist.",
+      "type": "object",
+      "properties": {
+        "symbol": { "type": "string" },
+        "market": { "type": "string", "enum": ["NSE", "BSE", "MF"] },
+        "name": { "type": "string" },
+        "kind": { "type": "string", "enum": ["stock", "fund"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["symbol", "market", "name", "kind", "createdAt"]
+    },
+    "PriceAlert": {
+      "title": "PriceAlert",
+      "description": "User price alert stored in integer paise.",
+      "type": "object",
+      "properties": {
+        "symbol": { "type": "string" },
+        "direction": { "type": "string", "enum": ["above", "below"] },
+        "targetPaise": { "type": "integer" },
+        "triggeredDay": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["symbol", "direction", "targetPaise", "triggeredDay", "createdAt", "updatedAt"]
+    },
+    "DecisionEntry": {
+      "title": "DecisionEntry",
+      "description": "Decision journal note linking a market replay day or thesis to a choice.",
+      "type": "object",
+      "properties": {
+        "day": { "type": "integer" },
+        "symbol": { "type": "string" },
+        "choice": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["day", "symbol", "choice", "reason", "createdAt"]
+    },
+    "PaperAccountState": {
+      "title": "PaperAccountState",
+      "description": "Atomic paper trading wallet and replay day state stored in integer paise.",
+      "type": "object",
+      "properties": {
+        "cashPaise": { "type": "integer" },
+        "contributedPaise": { "type": "integer" },
+        "realizedPaise": { "type": "integer" },
+        "day": { "type": "integer" },
+        "lastLedgerRef": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cashPaise", "contributedPaise", "realizedPaise", "day", "lastLedgerRef", "updatedAt"]
+    },
+    "PaperHolding": {
+      "title": "PaperHolding",
+      "description": "Paper portfolio position in integer units and integer paise cost basis.",
+      "type": "object",
+      "properties": {
+        "symbol": { "type": "string" },
+        "qty": { "type": "integer" },
+        "costPaise": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["symbol", "qty", "costPaise", "updatedAt"]
+    },
+    "PaperTrade": {
+      "title": "PaperTrade",
+      "description": "Immutable idempotent paper trade receipt keyed by client order token.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string" },
+        "day": { "type": "integer" },
+        "symbol": { "type": "string" },
+        "side": { "type": "string", "enum": ["BUY", "SELL"] },
+        "qty": { "type": "integer" },
+        "pricePaise": { "type": "integer" },
+        "cashAfterPaise": { "type": "integer" },
+        "realizedPaise": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token", "day", "symbol", "side", "qty", "pricePaise", "cashAfterPaise", "realizedPaise", "createdAt"]
+    },
+    "WalletFlow": {
+      "title": "WalletFlow",
+      "description": "Immutable idempotent paper wallet deposit/withdrawal/Razorpay test verification ledger entry.",
+      "type": "object",
+      "properties": {
+        "reference": { "type": "string" },
+        "amountPaise": { "type": "integer" },
+        "kind": { "type": "string", "enum": ["deposit", "withdraw", "razorpay_test"] },
+        "balanceAfterPaise": { "type": "integer" },
+        "paymentId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reference", "amountPaise", "kind", "balanceAfterPaise", "createdAt"]
+    },
+    "SavedIpo": {
+      "title": "SavedIpo",
+      "description": "IPO bookmarked to the user's private IPO watchlist.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "symbol": { "type": "string" },
+        "band": { "type": "string" },
+        "lot": { "type": "integer" },
+        "openDate": { "type": "string" },
+        "closeDate": { "type": "string" },
+        "listingDate": { "type": "string" },
+        "url": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "symbol", "band", "lot", "openDate", "closeDate", "listingDate", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Community discussion thread in one of FinSight's 5 investor rooms.",
+      "type": "object",
+      "properties": {
+        "room": { "type": "string", "enum": ["traders", "sip", "long_term", "ipo", "new_investors"] },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "voteCount": { "type": "integer" },
+        "replyCount": { "type": "integer" },
+        "reported": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["room", "authorId", "authorName", "title", "body", "voteCount", "replyCount", "reported", "createdAt", "updatedAt"]
+    },
+    "CommunityReply": {
+      "title": "CommunityReply",
+      "description": "Reply to a community discussion post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "body": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorName", "body", "createdAt"]
+    },
+    "CommunityVote": {
+      "title": "CommunityVote",
+      "description": "Per-user upvote marker preventing duplicate votes.",
+      "type": "object",
+      "properties": {
+        "voterId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["voterId", "createdAt"]
+    },
+    "CommunityReport": {
+      "title": "CommunityReport",
+      "description": "Moderation report filed by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "reporterId", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and theme/language settings."
+    },
+    "/users/{userId}/holdings/{holdingId}": {
+      "schema": { "$ref": "#/entities/UserHolding" },
+      "description": "Private equity and mutual fund holdings."
+    },
+    "/users/{userId}/disclosures/{disclosureId}": {
+      "schema": { "$ref": "#/entities/FundDisclosure" },
+      "description": "User-imported dated fund disclosure rows."
+    },
+    "/users/{userId}/watchlists/{watchId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "Private stock and mutual fund watchlist."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/PriceAlert" },
+      "description": "Private price alerts."
+    },
+    "/users/{userId}/decisions/{decisionId}": {
+      "schema": { "$ref": "#/entities/DecisionEntry" },
+      "description": "Private decision journal entries."
+    },
+    "/users/{userId}/paperAccount/{stateId}": {
+      "schema": { "$ref": "#/entities/PaperAccountState" },
+      "description": "Singleton 'state' document for paper wallet balance and replay day."
+    },
+    "/users/{userId}/paperHoldings/{symbol}": {
+      "schema": { "$ref": "#/entities/PaperHolding" },
+      "description": "Paper trading positions per symbol."
+    },
+    "/users/{userId}/paperTrades/{token}": {
+      "schema": { "$ref": "#/entities/PaperTrade" },
+      "description": "Immutable idempotent paper trade receipts."
+    },
+    "/users/{userId}/walletFlows/{reference}": {
+      "schema": { "$ref": "#/entities/WalletFlow" },
+      "description": "Immutable idempotent wallet deposit and withdrawal ledger."
+    },
+    "/users/{userId}/savedIpos/{ipoId}": {
+      "schema": { "$ref": "#/entities/SavedIpo" },
+      "description": "Private bookmarked IPOs."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Publicly readable (authenticated) community threads across 5 rooms."
+    },
+    "/communityPosts/{postId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/CommunityReply" },
+      "description": "Replies under a community thread."
+    },
+    "/communityPosts/{postId}/votes/{voterId}": {
+      "schema": { "$ref": "#/entities/CommunityVote" },
+      "description": "Per-user upvote records."
+    },
+    "/communityReports/{reportId}": {
+      "schema": { "$ref": "#/entities/CommunityReport" },
+      "description": "Moderation reports for community posts."
+    }
+  }
+}

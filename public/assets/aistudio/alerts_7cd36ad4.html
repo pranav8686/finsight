@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Price alerts{% endblock %}
+{% block content %}
+<h1 class="page-title">Price alerts</h1>
+
+<div class="card">
+  <form method="POST" action="{{ url_for('features.alerts_add') }}" class="inline-form">
+    <div class="form-field"><label>NSE symbol</label>
+      <input type="text" name="symbol" placeholder="e.g. RELIANCE" required style="text-transform:uppercase">
+    </div>
+    <div class="form-field"><label>Alert when price is</label>
+      <select name="condition_type"><option value="PRICE_ABOVE">at or above</option><option value="PRICE_BELOW">at or below</option></select>
+    </div>
+    <div class="form-field"><label>Target price (₹)</label>
+      <input type="number" name="threshold" min="0.01" step="0.01" required>
+    </div>
+    <button type="submit" class="btn-primary">Create alert</button>
+  </form>
+</div>
+
+<div class="action-bar spaced">
+  <form method="POST" action="{{ url_for('features.alerts_check') }}">
+    <button type="submit" class="btn-primary btn-live">📡 Check alerts against live prices</button>
+  </form>
+  <span class="action-hint">Alerts also fire automatically inside MySQL (trigger <code>trg_check_alerts_after_price_insert</code>) whenever a new price row is inserted.</span>
+</div>
+
+<div class="panel">
+  <table>
+    <thead><tr><th>Instrument</th><th>Condition</th><th>Target</th><th>Last price</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for a in rows %}
+      <tr>
+        <td><a href="{{ url_for('features.stock', symbol=a.symbol) }}"><b>{{ a.symbol }}</b></a> <span class="muted">{{ a.name }}</span></td>
+        <td>{{ 'Price at or above' if a.condition_type == 'PRICE_ABOVE' else 'Price at or below' }}</td>
+        <td class="mono">₹{{ "{:,.2f}".format(a.threshold_value) }}</td>
+        <td class="mono">{% if a.last_price is not none %}₹{{ "{:,.2f}".format(a.last_price) }}{% else %}—{% endif %}</td>
+        <td>{% if a.is_triggered %}<span class="badge sell">Triggered</span>{% else %}<span class="badge completed">Active</span>{% endif %}</td>
+        <td>
+          <form method="POST" action="{{ url_for('features.alerts_delete') }}">
+            <input type="hidden" name="alert_id" value="{{ a.alert_id }}">
+            <button type="submit" class="btn-secondary small">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty-state">No alerts yet. Create one above or from any stock page.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+<!doctype html><html lang="en" data-theme="light"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ {'report':'My holdings','directory':'Instrument directory','signin':'Sign in','signup':'Create account'}[mode] }} | FinSight</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<link rel="stylesheet" href="{{url_for('static',filename='studio.css')}}"><script defer src="{{url_for('static',filename='product.js')}}"></script>
+<style>.entry{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));align-items:end;margin:15px 0}.entry label{display:grid;gap:5px}.auth-panel{max-width:460px;margin:5vh auto}.auth-panel .entry{grid-template-columns:1fr}@media print{.site-header,.editing,footer{display:none!important}.table-wrap{overflow:visible}main{width:100%;padding:0}}</style>
+</head><body>{% include "_product_header.html" %}<main class="market-overview">
+{% if error %}<p class="notice error" role="alert">{{error}}</p>{% endif %}
+{% if mode in ('signin','signup') %}
+<section class="card auth-panel"><h1>{{ 'Create your account' if mode=='signup' else 'Sign in to FinSight' }}</h1>
+<form method="post" class="entry"><input type="hidden" name="csrf" value="{{csrf}}">
+<label>Email<input type="email" name="email" autocomplete="username" maxlength="254" required></label>
+<label>Password<input type="password" name="password" autocomplete="{{'new-password' if mode=='signup' else 'current-password'}}" {% if mode=='signup' %}minlength="10"{% endif %} maxlength="256" required></label>
+<button class="primary">{{ 'Create account' if mode=='signup' else 'Sign in' }}</button></form>
+{% if mode=='signin' %}<p>Explore the five-year SIP demo</p><p><b>demo@gmail.com</b> · <code>{{ demo_password }}</code></p>{% endif %}
+<a class="market-link" href="{{url_for('portfolio.account',mode='signin' if mode=='signup' else 'signup')}}">{{'Already registered? Sign in' if mode=='signup' else 'New to FinSight? Create an account'}}</a></section>
+{% elif mode=='directory' %}
+<section class="card full"><h1>Instrument directory</h1><form class="entry"><label>Market<select name="market">{% for m in ('NSE','BSE','MF') %}<option {% if m==market %}selected{% endif %}>{{m}}</option>{% endfor %}</select></label>
+<label>Company, symbol or scheme<input name="q" value="{{q}}" placeholder="Try Tata Motors"></label><button class="primary">Search</button></form>
+<p>{{count}} matching instruments · {% if status=='unavailable' %}Provider unavailable. {{'Showing built-in NSE symbols.' if market=='NSE' else 'Retry when connected.'}}{% else %}{{'AMFI scheme directory' if market=='MF' else 'Upstox exchange instrument master'}}{% if status=='cached' %} · cached{% endif %}{% endif %}</p>
+<div class="table-wrap"><table><thead><tr><th>Instrument</th><th>Identifier</th><th>Portfolio</th></tr></thead><tbody>{% for code,name in items %}<tr><th scope="row">{% if market in ('NSE','BSE') %}<a class="market-link" href="{{url_for('research.share',exchange=market,symbol=code,name=name)}}">{{name}}</a>{% else %}{{name}}{% endif %}</th><td>{{code}}</td><td><a class="market-link" href="{{url_for('portfolio.report',market=market,symbol=code)}}">Add holding</a></td></tr>{% endfor %}</tbody></table></div>
+<nav class="section-nav">{% if page>1 %}<a href="{{url_for('portfolio.instruments',market=market,q=q,page=page-1)}}">Previous</a>{% endif %}{% if page*50<count %}<a href="{{url_for('portfolio.instruments',market=market,q=q,page=page+1)}}">Next</a>{% endif %}</nav></section>
+{% else %}
+<section class="hero"><div class="heading"><h1>{{ 'Demo portfolio · Stocks and SIPs' if demo_history else 'My holdings report' }}</h1><form class="editing" method="post" action="{{url_for('portfolio.account',mode='signout')}}"><input type="hidden" name="csrf" value="{{csrf}}"><button class="secondary">Sign out</button></form></div>
+<div class="balance">₹{{'{:,.2f}'.format(total)}}</div><p>{{ 'Demo value at the prices and NAV dates below' if demo_history else 'Value at your entered prices' }} · Cost ₹{{'{:,.2f}'.format(cost)}} · Unrealized P/L ₹{{'{:,.2f}'.format(total-cost)}}</p></section>
+{% if demo_history %}{% include "_stock_demo.html" %}{% include "_sip_demo.html" %}{% else %}
+<section class="card full editing"><h2>Add or update a holding</h2><p>Enter your latest price or NAV and its date. The same market and identifier updates the existing holding. Enter zero units to model a new purchase.</p>
+<form method="post" class="entry"><input type="hidden" name="csrf" value="{{csrf}}">
+<label>Market<select name="market">{% for m in ('NSE','BSE','MF') %}<option {% if m==market %}selected{% endif %}>{{m}}</option>{% endfor %}</select></label>
+<label>Symbol or scheme code<input name="symbol" value="{{preset}}" maxlength="100" required></label>
+{% for field,label in [('qty','Current units'),('average','Average buy price ₹'),('mark','Latest price or NAV ₹'),('target','Target allocation %')] %}<label>{{label}}<input type="number" min="0" step="any" name="{{field}}" {% if field=='target' %}max="100"{% endif %} required></label>{% endfor %}
+<label>Price date<input type="date" name="as_of" value="{{today}}" max="{{today}}" required></label><button class="primary">Save holding</button></form></section>
+{% endif %}<section class="card full"><div class="heading"><h2>Recommendation table</h2><button class="secondary editing" onclick="window.print()">Print / save PDF</button></div>
+<p>Actions compare each holding with your target percentage of invested assets. The gap is the amount to buy or trim using the entered valuation, before fees and taxes. Unassigned target weight represents cash.</p>
+{% if rows %}<div class="table-wrap"><table><thead><tr><th>Holding</th><th>Units</th><th>Price / date</th><th>Value</th><th>P/L</th><th>Weight → target</th><th>Action</th><th>Amount</th>{% if not demo_history %}<th class="editing">Manage</th>{% endif %}</tr></thead><tbody>
+{% for r in rows %}<tr><th>{{r.market}} · {% if r.market in ('NSE','BSE') %}<a class="market-link" href="{{url_for('research.share',exchange=r.market,symbol=r.symbol)}}">{{r.symbol}}</a>{% else %}{{r.symbol}}{% endif %}</th><td>{{r.quantity}}</td><td>₹{{r.mark}}<small>{{r.as_of}}</small></td><td>₹{{'{:,.2f}'.format(r.value)}}</td><td>₹{{'{:,.2f}'.format(r.value-r.cost)}}</td><td>{{'%.1f'|format(r.weight)}}% → {{r.target}}%</td><td>{{r.action}}</td><td>₹{{'{:,.2f}'.format(r.gap|abs)}}</td>{% if not demo_history %}<td class="editing"><form method="post"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="market" value="{{r.market}}"><input type="hidden" name="symbol" value="{{r.symbol}}"><button class="secondary" name="action" value="remove">Remove</button></form></td>{% endif %}</tr>{% endfor %}
+</tbody></table></div>{% else %}<p>Add your stock and mutual fund holdings to generate your report.</p>{% endif %}</section>
+{% if paper %}<section class="card"><h2>Paper holdings</h2><p>Simulated values are tracked separately.</p><table><thead><tr><th>Instrument</th><th>Units</th><th>Replay value</th><th>Open P/L</th></tr></thead><tbody>{% for r in paper %}<tr><th>{% if r.symbol not in ('UTI-N50','PPFAS-FLEXI','HDFC-MID') %}<a class="market-link" href="{{url_for('research.share',exchange='NSE',symbol=r.symbol)}}">{{r.symbol}}</a>{% else %}{{r.symbol}}{% endif %}</th><td>{{r.qty}}</td><td>{{r.value|rupees}}</td><td>{{(r.value-r.cost)|rupees}}</td></tr>{% endfor %}</tbody></table></section>{% endif %}
+{% endif %}
+</main></body></html>

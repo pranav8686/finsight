@@ -1,0 +1,4 @@
+paper.local.key
+paper.local.sqlite3*
+config.local.json
+__pycache__/

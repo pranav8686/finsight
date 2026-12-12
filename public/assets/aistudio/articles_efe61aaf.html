@@ -1,0 +1,9 @@
+<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Market articles | FinSight</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<link rel="stylesheet" href="{{url_for('static',filename='studio.css')}}"><script defer src="{{url_for('static',filename='product.js')}}"></script><script defer src="{{url_for('static',filename='articles.js')}}"></script></head><body>
+{% include "_product_header.html" %}<main class="market-overview"><div class="heading"><h1>Market articles</h1><button class="secondary" id="refresh-news">Refresh headlines</button></div>
+<nav class="section-nav" aria-label="News topics">{% for name in topics %}<a href="{{url_for('research.articles',topic=name)}}" {% if topic==name %}aria-current="page"{% endif %}>{{name}}</a>{% endfor %}</nav>
+<label>Filter headlines or publishers<input type="search" id="article-search" placeholder="Search this topic"></label>
+<p id="news-message" role="status"></p><section id="article-list">{% include "_article_items.html" %}</section>
+<a class="market-link" href="https://news.google.com/search?q={{topics[topic]|urlencode}}&amp;hl=en-IN&amp;gl=IN&amp;ceid=IN%3Aen">Browse this topic on Google News ↗</a>
+<footer>Headlines refresh every two minutes while this page is visible.</footer></main></body></html>

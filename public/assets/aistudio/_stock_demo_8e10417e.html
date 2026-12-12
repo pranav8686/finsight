@@ -1,0 +1,16 @@
+{% macro cash(amount) %}{{((amount*100)|round|int)|rupees}}{% endmacro %}
+{% set equity=stocks|sum(attribute='value') %}{% set invested=stocks|sum(attribute='cost') %}
+<section class="card full"><h2>Portfolio allocation</h2>
+<dl><div><dt>Direct equity</dt><dd>{{cash(equity)}} · {{'%.1f'|format(100*equity/total)}}%</dd></div>
+<div><dt>Mutual funds</dt><dd>{{cash(total-equity)}} · {{'%.1f'|format(100*(total-equity)/total)}}%</dd></div>
+<div><dt>Combined absolute return</dt><dd>{{'%+.2f'|format(100*(total/cost-1))}}%</dd></div></dl>
+<p>Demo targets allocate 40% to direct stocks and 60% to mutual funds.</p></section>
+<section class="card full"><h2>Direct stock holdings</h2><p>Six hypothetical purchases per company from December 2021 to December 2026. Market-based lots use the first available close on or after each scheduled purchase. Returns exclude dividends, taxes and fees.</p>
+{% if stocks|selectattr('source','equalto','Illustrative prices')|list %}<p class="notice">Market history was unavailable for holdings marked “Illustrative prices”. Their values and the combined portfolio return include modeled prices.</p>{% endif %}
+<dl><div><dt>Stock cost</dt><dd>{{cash(invested)}}</dd></div><div><dt>Stock value</dt><dd>{{cash(equity)}}</dd></div><div><dt>Unrealized gain / loss</dt><dd>{{cash(equity-invested)}}</dd></div></dl>
+<div class="table-wrap"><table><thead><tr><th>Company / exchange</th><th>Sector</th><th>Shares</th><th>Avg. cost</th><th>Price / as of</th><th>Value</th><th>Return</th><th>Equity weight</th></tr></thead><tbody>
+{% for h in stocks %}<tr><th><a class="market-link" href="{{url_for('research.share',exchange=h.market,symbol=h.symbol,name=h.name)}}">{{h.name}}</a><small>{{h.market}} · {{h.symbol}}</small></th><td>{{h.sector}}</td><td>{{h.quantity}}</td><td>{{cash(h.average)}}</td><td>{{cash(h.mark)}}<small>{{h.as_of}} · {{h.source}}</small></td><td>{{cash(h.value)}}</td><td>{{cash(h.value-h.cost)}}<small>{{'%+.2f'|format(h.percent)}}%</small></td><td>{{'%.1f'|format(100*h.value/equity)}}%</td></tr>{% endfor %}
+</tbody></table></div>
+<details><summary>View all 42 stock purchases</summary><div class="table-wrap"><table><thead><tr><th>Company</th><th>Date</th><th>Shares</th><th>Price</th><th>Cost</th></tr></thead><tbody>
+{% for h in stocks %}{% for day,qty,px,cost in h.lots %}<tr><th>{{h.name}}</th><td>{{day}}</td><td>{{qty}}</td><td>{{cash(px)}}</td><td>{{cash(cost)}}</td></tr>{% endfor %}{% endfor %}
+</tbody></table></div></details></section>

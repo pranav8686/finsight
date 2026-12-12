@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wallet &amp; tax | FinSight</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<link rel="stylesheet" href="{{url_for('static',filename='studio.css')}}"><link rel="stylesheet" href="{{url_for('static',filename='wallet.css')}}">
+<script defer src="{{url_for('static',filename='product.js')}}"></script>
+{% if checkout %}<script defer src="https://checkout.razorpay.com/v1/checkout.js"></script><script defer src="{{url_for('static',filename='checkout.js')}}"></script>{% endif %}
+</head><body>{% include "_product_header.html" %}
+<main class="market-overview wallet">
+<header class="wallet-hero"><p>REPLAY ACCOUNT</p><h1>Wallet &amp; tax</h1><div class="wallet-total">{{equity|rupees}}</div><span>Total portfolio equity</span>
+<div class="equity-bar" aria-hidden="true"><i style="width:{{100*cash/equity if equity else 0}}%"></i></div>
+<div class="wallet-split"><span>Cash <b>{{cash|rupees}}</b></span><span>Holdings <b>{{value|rupees}}</b></span></div></header>
+{% for message in get_flashed_messages() %}<p role="status" class="card">{{message}}</p>{% endfor %}
+<div class="wallet-grid"><section class="card"><h2>Move paper cash</h2>
+<form method="post" action="{{url_for('finance.paper_transfer')}}" id="cash-form"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="token" value="{{token}}">
+<label>Transfer amount (₹)<input name="amount" type="number" min=".01" max="1000000" step=".01" required placeholder="1,000"></label>
+<div class="wallet-actions"><button name="kind" value="Paper deposit">Deposit</button><button name="kind" value="Paper withdrawal">Withdraw</button></div>
+{% if checkout %}<button id="checkout" type="button" data-order="{{url_for('finance.order')}}" data-verify="{{url_for('finance.verify')}}">Deposit via Razorpay test checkout</button>{% else %}<small>Razorpay test checkout is available once the server has test keys.</small>{% endif %}
+<p id="payment-status" role="status"></p></form></section>
+<section class="card"><div class="ledger-heading"><h2>Balance sheet</h2><strong>{{'Balanced' if difference == 0 else 'Review difference'}}</strong></div><dl>{% for name,amount in [('Net contributed capital',contributed),('Realized trading profit / loss',realized),('Unrealized profit / loss',unrealized),('Cash + holdings',equity),('Reconciliation difference',difference)] %}<div><dt>{{name}}</dt><dd>{{amount|rupees}}</dd></div>{% endfor %}</dl>
+<details class="ledger-proof"><summary>How the balance tallies</summary><p>Net contributed capital + realized profit + unrealized profit</p><strong>{{(contributed+realized+unrealized)|rupees}}</strong><p>Cash + current holdings value</p><strong>{{cash|rupees}} + {{value|rupees}} = {{equity|rupees}}</strong></details></section></div>
+<section class="card"><h2>Cash ledger</h2><a class="market-link" href="{{url_for('lab.index',tool='receipt')}}">View sale receipts ↗</a>{% if flows %}<div class="table-wrap"><table><thead><tr><th>Time (UTC)</th><th>Transfer</th><th>Amount</th><th>Cash after</th></tr></thead><tbody>{% for f in flows %}<tr><th>{{f.created}}</th><td>{{f.kind}}</td><td>{{f.amount|rupees}}</td><td>{{f.balance|rupees}}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>Your first deposit or withdrawal will appear here. Opening paper capital is ₹1,00,000.</p>{% endif %}</section>
+<section class="card" id="reserve"><h2>Trading profit after a tax reserve</h2><p>Model a reserve against positive realized replay profit. A withdrawal moves cash and leaves trading profit unchanged.</p>
+<form action="#reserve"><input type="hidden" name="salary" value="{{salary}}"><input type="hidden" name="deductions" value="{{deductions}}"><label>Assumed tax rate (%)<input name="reserve" type="number" min="0" max="100" required value="{{reserve}}"></label><button>Estimate</button></form>
+<p>Realized profit after estimated reserve <strong>{{after|rupees}}</strong></p><small>This scenario excludes fees and individual capital-gains rules.</small></section>
+<section class="card" id="tax"><h2>Income tax comparison</h2><p>FY 2025–26 · AY 2026–27 · Resident salaried individual under 60. Salary income only, up to ₹50 lakh.</p>
+<form action="#tax"><input type="hidden" name="reserve" value="{{reserve}}"><label>Annual gross salary (₹)<input type="number" name="salary" min="0" max="5000000" required value="{{salary}}"></label>
+<label>Eligible old-regime deductions (₹)<input type="number" name="deductions" min="0" max="5000000" required value="{{deductions}}"></label><button>Compare regimes</button></form>
+<p>Standard deduction is applied automatically. Enter additional eligible deductions only.</p><div class="table-wrap"><table><thead><tr><th>Regime</th><th>Taxable income</th><th>Slab tax</th><th>Rebate / relief</th><th>Cess</th><th>Estimated tax</th></tr></thead><tbody>{% for row in taxes %}<tr><th>{{row[0]}}</th>{% for n in row[1:] %}<td>{{(n*100)|round|int|rupees}}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<p><a class="market-link" href="https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1">Income Tax Department · assessment year guidance ↗</a></p></section></main></body></html>

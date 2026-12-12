@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fund X-Ray | FinSight</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("fs-theme") === "dark" ? "dark" : "light"; } catch (_) {}</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='studio.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='replay.css') }}">
+  <script defer src="{{ url_for('static', filename='product.js') }}"></script>
+</head>
+<body>
+  {% include "_product_header.html" %}
+  <main>
+    <header class="hero replay-hero">
+      <span class="mode"><i></i> Fund X-Ray</span>
+      <h1>See what you own twice.</h1>
+      <p>Compare shared holdings and sector exposure across two funds.</p>
+    </header>
+    {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+    {% if result %}
+      <section class="card full">
+        <div class="heading"><div><h2>{{ result.left }} vs {{ result.right }}</h2><p>{{ 'Illustrative holdings' if sample else 'User-supplied holdings' }}</p></div></div>
+        <div class="replay-metrics">
+          <div><span>Overlap in supplied holdings</span><strong>{{ '%.2f' | format(result.weighted_overlap) }}%</strong></div>
+          <div><span>Original fund coverage</span><strong>{{ '%.2f' | format(result.coverage[0]) }}%</strong></div>
+          <div><span>Comparison fund coverage</span><strong>{{ '%.2f' | format(result.coverage[1]) }}%</strong></div>
+        </div>
+        <p>Overlap is the sum of the smaller weight for each shared security. Incomplete holdings can understate total overlap.</p>
+      </section>
+    {% endif %}
+    <section class="card full replay-settings">
+      <h2>Compare disclosed holdings</h2>
+      <form class="replay-settings" method="post" enctype="multipart/form-data">
+        <label for="holdings">Holdings CSV for two funds, preferably from the same disclosure month</label>
+        <input id="holdings" name="holdings" type="file" accept=".csv,text/csv" required>
+        <label for="nav-history">Optional NAV history CSV with date, fund, nav, expense_ratio</label>
+        <input id="nav-history" name="nav_history" type="file" accept=".csv,text/csv">
+        <button class="primary">Analyze funds →</button>
+      </form>
+      <a class="small-link" href="{{ url_for('xray.template') }}">Download CSV template ↓</a>
+      <a class="small-link" href="{{ url_for('xray.index') }}">Open illustrative example</a>
+    </section>
+    {% if result %}
+    <section class="card full">
+      <h2>Shared holdings</h2>
+      {% if result.overlap %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>Security</th><th>{{ result.left }}</th><th>{{ result.right }}</th><th>Overlap</th></tr></thead>
+        <tbody>{% for symbol, left, right, common in result.overlap %}<tr><th scope="row">{{ symbol }}</th><td>{{ '%.2f' | format(left) }}%</td><td>{{ '%.2f' | format(right) }}%</td><td>{{ '%.2f' | format(common) }}%</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<p>No shared securities were found in the supplied holdings.</p>{% endif %}
+    </section>
+    <section class="card full">
+      <h2>Disclosed sector weights</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Sector</th><th>{{ result.left }}</th><th>{{ result.right }}</th></tr></thead>
+        <tbody>{% for sector, weights in result.sectors %}<tr><th scope="row">{{ sector }}</th><td>{{ '%.2f' | format(weights[0]) }}%</td><td>{{ '%.2f' | format(weights[1]) }}%</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+    {% endif %}
+    {% if nav_metrics %}
+    <section class="card full">
+      <h2>NAV and expense comparison</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Fund</th><th>Observed dates</th><th>Latest NAV</th><th>Expense ratio</th><th>Latest 90-day return</th><th>Avg. rolling 90-day return</th><th>Max drawdown</th></tr></thead>
+        <tbody>{% for item in nav_metrics %}<tr><th scope="row">{{ item.fund }}</th><td>{{ item.start }} to {{ item.end }}</td><td>₹{{ '%.2f' | format(item.nav) }}</td>
+          {% for key in ('expense', 'latest_rolling', 'average_rolling', 'drawdown') %}<td>{{ ('%.2f' | format(item[key])) ~ '%' if item[key] is not none else '—' }}</td>{% endfor %}
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      <p>Uses supplied observations. Each 90-day return uses a closing NAV within seven days before the window boundary. NAV changes exclude distributions.</p>
+    </section>
+    {% endif %}
+    <footer>FinSight · Mutual fund research</footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<div class="detail" id="stock-root" data-symbol="{{ symbol }}">
+  <div class="detail-main">
+    <div class="stock-head">
+      <div>
+        <h1 class="stock-name">{{ name }}</h1>
+        <span class="tag">NSE: {{ symbol }}</span>
+      </div>
+      <div class="stock-price-box">
+        <span id="px" class="stock-price">—</span>
+        <span id="chg" class="stock-chg"></span>
+        <span id="asof" class="muted small"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="range-tabs" id="range-tabs">
+        <button data-range="1d" type="button">1D</button>
+        <button data-range="1w" type="button">1W</button>
+        <button data-range="1m" type="button">1M</button>
+        <button data-range="6m" type="button">6M</button>
+        <button data-range="1y" type="button" class="active">1Y</button>
+        <button data-range="5y" type="button">5Y</button>
+      </div>
+      <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
+      <p id="chart-msg" class="muted small"></p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Key statistics</h3>
+      <div class="stats-grid" id="stats"><span class="muted">Loading…</span></div>
+    </div>
+  </div>
+
+  <aside class="detail-side">
+    <div class="card trade-card">
+      {% if session.get('investor_id') %}
+        {% if portfolios %}
+        <form method="POST" action="{{ url_for('features.trade') }}" id="trade-form">
+          <input type="hidden" name="kind" value="stock">
+          <input type="hidden" name="ref" value="{{ symbol }}">
+          <input type="hidden" name="back" value="{{ request.path }}">
+          <div class="seg">
+            <label><input type="radio" name="txn_type" value="BUY" checked><span>Buy</span></label>
+            <label><input type="radio" name="txn_type" value="SELL"><span>Sell</span></label>
+          </div>
+          <div class="field"><label>Portfolio</label>
+            <select name="portfolio_id">
+              {% for p in portfolios %}<option value="{{ p.portfolio_id }}">{{ p.portfolio_name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field"><label>Quantity</label>
+            <input type="number" name="quantity" id="qty" min="1" step="1" value="1" required>
+          </div>
+          <div class="est">Approx. amount <b id="est-amt">—</b></div>
+          <button type="submit" class="btn-buy" id="trade-btn">Buy</button>
+          <p class="muted small">You hold {{ '%g'|format(held_qty) }} shares. This is a paper trade executed through the
+            <code>add_buy_transaction</code> / <code>sell_asset</code> stored procedures at the live price.</p>
+        </form>
+        {% else %}
+          <p class="muted">You have no portfolio yet.</p>
+        {% endif %}
+      {% else %}
+        <h3 class="card-title">Trade {{ symbol }}</h3>
+        <p class="muted">Log in to buy or sell.</p>
+        <a class="btn-primary" href="{{ url_for('login', next=request.path) }}">Login</a>
+      {% endif %}
+    </div>
+
+    {% if session.get('investor_id') %}
+    <div class="card">
+      <h3 class="card-title">Watchlist &amp; alerts</h3>
+      {% if in_watchlist %}
+        <p class="muted small">✓ In your watchlist — <a href="{{ url_for('features.watchlist') }}">manage</a></p>
+      {% else %}
+        <form method="POST" action="{{ url_for('features.watchlist_add') }}">
+          <input type="hidden" name="kind" value="stock"><input type="hidden" name="ref" value="{{ symbol }}">
+          <input type="hidden" name="back" value="{{ request.path }}">
+          <button type="submit" class="btn-secondary full-btn">＋ Add to watchlist</button>
+        </form>
+      {% endif %}
+      <form method="POST" action="{{ url_for('features.alerts_add') }}" class="alert-form">
+        <input type="hidden" name="symbol" value="{{ symbol }}">
+        <div class="field"><label>Alert me when price is</label>
+          <select name="condition_type"><option value="PRICE_ABOVE">at or above</option><option value="PRICE_BELOW">at or below</option></select>
+        </div>
+        <div class="field"><input type="number" name="threshold" min="0.01" step="0.01" placeholder="Target price ₹" required></div>
+        <button type="submit" class="btn-secondary full-btn">Create alert</button>
+      </form>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='stock.js') }}"></script>{% endblock %}

@@ -1,0 +1,11 @@
+{% if result.data %}
+<p>Yahoo Finance · {{ 'Cached' if result.status=='cached' else 'Retrieved' }} {{result.fetched}}</p>
+<div class="table-wrap"><table>
+{% if section=='holders' %}
+<thead><tr><th>Reported institution</th><th>Ownership</th><th>Report date</th></tr></thead>
+<tbody>{% for row in result.data %}<tr><th scope="row">{{row.name}}</th><td>{{'%.2f'|format(row.pct)}}%</td><td>{{row.date or 'Unavailable'}}</td></tr>{% endfor %}</tbody>
+{% else %}
+<thead><tr><th>Ex-dividend date</th><th>Dividend per share</th></tr></thead>
+<tbody>{% for row in result.data %}<tr><th scope="row">{{row.date}}</th><td>₹{{'%.2f'|format(row.amount)}}</td></tr>{% endfor %}</tbody>
+{% endif %}</table></div>
+{% else %}<p>{{ 'Institutional ownership data unavailable.' if section=='holders' else ('No dividends returned in the five-year window.' if result.status=='available' else 'Dividend history unavailable.') }}</p>{% endif %}

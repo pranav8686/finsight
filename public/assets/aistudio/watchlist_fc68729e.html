@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Watchlist{% endblock %}
+{% block content %}
+<h1 class="page-title">Watchlist</h1>
+
+<div class="card">
+  <form method="POST" action="{{ url_for('features.watchlist_add') }}" class="inline-form">
+    <input type="hidden" name="kind" value="stock">
+    <div class="form-field"><label>Add an NSE stock by symbol</label>
+      <input type="text" name="ref" placeholder="e.g. TCS" required style="text-transform:uppercase">
+    </div>
+    <button type="submit" class="btn-primary">Add</button>
+    <span class="muted small">To add a mutual fund, open it from Stocks &amp; Funds and use “Add to watchlist”.</span>
+  </form>
+</div>
+
+<div class="panel spaced">
+  <table>
+    <thead><tr><th>Name</th><th>Type</th><th>Price</th><th>Day change</th><th></th></tr></thead>
+    <tbody>
+      {% for it in items %}
+      <tr>
+        <td><a href="{{ it.link }}"><b>{{ it.symbol }}</b></a> <span class="muted">{{ it.name }}</span></td>
+        <td>{{ 'Mutual fund' if it.is_fund else 'Stock' }}</td>
+        <td class="mono">{% if it.price is not none %}₹{{ "{:,.2f}".format(it.price) }}{% else %}—{% endif %}</td>
+        <td class="mono {{ 'positive' if (it.change_pct or 0) >= 0 else 'negative' }}">
+          {% if it.change_pct is not none %}{{ '▲' if it.change_pct >= 0 else '▼' }} {{ "%.2f"|format(it.change_pct|abs) }}%{% else %}—{% endif %}
+        </td>
+        <td>
+          <form method="POST" action="{{ url_for('features.watchlist_remove') }}">
+            <input type="hidden" name="watchlist_id" value="{{ it.id }}">
+            <button type="submit" class="btn-secondary small">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty-state">Your watchlist is empty. Add a stock above, or use “Add to watchlist” on any stock or fund page.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

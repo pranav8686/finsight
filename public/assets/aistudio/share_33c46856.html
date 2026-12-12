@@ -1,0 +1,24 @@
+<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{name}} | FinSight</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<link rel="stylesheet" href="{{url_for('static',filename='studio.css')}}"><script defer src="{{url_for('static',filename='product.js')}}"></script><script defer src="{{url_for('static',filename='share.js')}}"></script></head>
+<body>{% include "_product_header.html" %}<main class="market-overview">
+<section class="hero"><p>{{exchange}} · {{symbol}}</p><h1>{{result.data.name if result.data and result.data.name else name}}</h1>
+{% if result.data %}<div class="balance">{{ '₹{:,.2f}'.format(result.data.price) if result.data.price is not none else '—' }}</div><p id="quote-date"></p>
+{% endif %}<nav class="section-nav"><a href="{{url_for('portfolio.report',market=exchange,symbol=symbol)}}">Add to holdings</a>{% if trade %}<a href="{{url_for('studio.overview',symbol=symbol)}}#trade">Paper trade</a>{% endif %}<a href="{{url_for('portfolio.instruments',market=exchange)}}">Browse {{exchange}}</a></nav></section>
+<section class="card full"><div class="heading"><h2>Price and volume</h2><nav class="section-nav" aria-label="Chart range">{% for r in ranges %}<a href="{{url_for('research.share',exchange=exchange,symbol=symbol,name=name,range=r)}}" {% if r==period %}aria-current="page"{% endif %}>{{r}}</a>{% endfor %}</nav></div>
+{% if result.data %}
+<label>Chart style <select id="style"><option>Candles</option><option>Line</option></select></label><div class="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Price and volume chart. Use arrow keys to inspect bars."></canvas></div><p id="bar"></p>
+<dl><div><dt>52-week low</dt><dd>{{result.data.low or '—'}}</dd></div><div><dt>52-week high</dt><dd>{{result.data.high or '—'}}</dd></div><div><dt>Bars displayed</dt><dd>{{result.data.bars|length}}</dd></div></dl>
+<script id="payload" type="application/json">{{result.data|tojson}}</script>
+{% else %}<p>Yahoo Finance returned no usable chart for {{symbol}} on {{exchange}} for this range. Try another range or check the source.</p>{% endif %}
+<p>{{'Cached data · ' if result.status=='cached' else ''}}<a class="market-link" href="https://finance.yahoo.com/quote/{{symbol|urlencode}}{{'.NS' if exchange=='NSE' else '.BO'}}/">Yahoo Finance ↗</a></p></section>
+<section class="card full"><h2>Quarterly financial results</h2><p>Revenue and net income in crore of reporting currency.</p><div id="share-earnings" class="table-wrap">Loading…</div></section>
+<section class="card full"><h2>Who owns {{ name }}?</h2>
+{% if symbol=='TCS' %}<p>Tata Sons Private Limited held 71.74% of TCS as of 31 March 2026. <a class="market-link" href="https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2025-26/ar/annual-report-2025-2026.pdf#page=197">TCS annual report ↗</a></p>{% endif %}
+<div id="share-holders">Loading reported institutional holders…</div></section>
+<section class="card full"><h2>Shareholder benefits</h2>
+<p>A shareholder can earn a gain or take a loss when selling. A declared dividend is a separate cash payment for eligible shares.</p>
+{% if symbol=='TCS' %}<p>TCS paid ₹12 per eligible share on 30 October 2026, with a record date of 14 October. For 10 eligible shares, the gross payment was ₹120. <a class="market-link" href="https://www.tcs.com/investor-relations/dividend-payment-details">TCS dividend record ↗</a></p>{% endif %}
+<div id="share-dividends">Loading historical dividends…</div></section>
+<section id="company-news" class="card full"><h2>Company news</h2><div id="share-news">Loading…</div></section>
+</main></body></html>

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Stocks &amp; Funds{% endblock %}
+{% block content %}
+<h1 class="page-title">Stocks &amp; mutual funds</h1>
+<p class="markets-note">
+  Search NSE-listed stocks and every mutual fund scheme. Click any result for charts and to trade.
+  Stock prices are fetched live on demand (not polled continuously); mutual fund NAVs are end-of-day by design.
+</p>
+
+<div class="market-toggle">
+  <button class="toggle-btn active" data-panel="stocks-panel" type="button">NSE Stocks</button>
+  <button class="toggle-btn" data-panel="mf-panel" type="button">Mutual Funds</button>
+</div>
+
+<div id="stocks-panel" class="market-panel active">
+  <input type="text" id="stock-search" class="search-input" placeholder="Search by symbol or company name, e.g. RELIANCE, Tata, Infosys…">
+  <p class="search-hint" id="stock-count-hint">Loading stock list…</p>
+  <div class="panel">
+    <table>
+      <thead><tr><th>Symbol</th><th>Company</th><th>Live price</th><th></th></tr></thead>
+      <tbody id="stock-results"><tr><td colspan="4" class="empty-state">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="mf-panel" class="market-panel">
+  <input type="text" id="mf-search" class="search-input" placeholder="Search by scheme name, e.g. HDFC Flexi Cap, SBI Small Cap, Axis Bluechip…">
+  <p class="search-hint" id="mf-count-hint">Loading mutual fund list…</p>
+  <div class="panel">
+    <table>
+      <thead><tr><th>Scheme</th><th>NAV (₹)</th><th>As of</th></tr></thead>
+      <tbody id="mf-results"><tr><td colspan="3" class="empty-state">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='markets.js') }}"></script>{% endblock %}

@@ -1,0 +1,17 @@
+{% set cost=demo_history[0]|sum(attribute="cost") %}
+{% set total=demo_history[0]|sum(attribute="value") %}
+{% macro cash(value) %}{{ ((value*100)|round|int)|rupees }}{% endmacro %}
+<section class="card full">
+<h2>SIP performance</h2>
+<p>Five real HDFC Direct Growth schemes · Hypothetical monthly contributions from January 2022 through December 2026. NAVs update after publication. <a class="market-link" href="https://www.hdfcfund.com/nav-and-idcw">Official HDFC NAVs ↗</a></p>
+{% if not demo_history[0]|selectattr('verified')|list|length == 5 %}<p class="notice">Historical NAVs are unavailable for one or more plans. Rows marked “Illustrative purchases” use modeled purchase prices. Their units, gains and the combined return are illustrative.</p>{% endif %}
+<dl><div><dt>Installments</dt><dd>300 across 5 plans</dd></div><div><dt>Total contributions</dt><dd>{{cash(cost)}}</dd></div><div><dt>Total gain</dt><dd>{{cash(total-cost)}}</dd></div><div><dt>Absolute return</dt><dd>{{'%.2f'|format(100*(total/cost-1))}}%</dd></div></dl>
+<div class="table-wrap"><table><thead><tr><th>Fund</th><th>Monthly SIP</th><th>Invested</th><th>Current value</th><th>Gain</th><th>Return</th></tr></thead><tbody>
+{% for p in demo_history[0] %}<tr><th>{{p.name}}<small>AMFI {{p.code}} · {{'Historical NAV purchases' if p.verified else 'Illustrative purchases'}}</small><small>NAV ₹{{p.nav}} · {{p.as_of}}</small></th><td>{{cash(p.monthly)}}</td><td>{{cash(p.cost)}}</td><td>{{cash(p.value)}}</td><td>{{cash(p.gain)}}</td><td>{{'%.2f'|format(p.percent)}}%</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="card full"><h2>December SIP snapshots</h2><div class="table-wrap"><table><thead><tr><th>Year</th><th>Contributed to date</th><th>Portfolio value</th><th>Gain to date</th></tr></thead><tbody>
+{% for year,(paid,value) in demo_history[1].items() %}<tr><th>{{year}}</th><td>{{cash(paid)}}</td><td>{{cash(value)}}</td><td>{{cash(value-paid)}}</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="card full"><h2>Installment history</h2>
+{% for p in demo_history[0] %}<details><summary>{{p.name}} · 60 installments · {{'%.4f'|format(p.units)}} units</summary><div class="table-wrap"><table><thead><tr><th>Date</th><th>Contribution</th><th>Purchase NAV</th><th>Units bought</th></tr></thead><tbody>{% for day,nav,units in p.payments|reverse %}<tr><th>{{day}}</th><td>{{cash(p.monthly)}}</td><td>{{nav}}</td><td>{{units}}</td></tr>{% endfor %}</tbody></table></div></details>{% endfor %}
+</section>

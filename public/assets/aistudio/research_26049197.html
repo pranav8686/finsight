@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>India Market Intelligence | FinSight</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("fs-theme") === "dark" ? "dark" : "light"; } catch (_) {}</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='studio.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='research.css') }}">
+  <script defer src="{{ url_for('static', filename='research.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='product.js') }}"></script>
+</head>
+<body>
+  {% include "_product_header.html" %}
+  <main>
+    <section class="research-hero hero" id="market-pulse">
+      <span class="mode"><i></i> India Market Intelligence</span>
+      <h1>From headline to portfolio impact.</h1>
+      <p>Follow the market, check company results, and test what a headline could mean for your paper portfolio.</p>
+      <div id="quote-grid" class="quote-grid" aria-live="polite"><p>Loading market quotes…</p></div>
+      <p class="source-line">Yahoo Finance quotes may be delayed. GIFT Nifty uses a separate provider and contract.</p>
+    </section>
+
+    <div class="workspace">
+      <section class="card" id="news">
+        <div class="heading"><h2>News and impact</h2><button class="secondary" id="sample-news" type="button">Try a sample headline</button></div>
+        <p>Research prompts identify exposures to check before testing a scenario.</p>
+        <div id="headline-list" aria-live="polite"><p>Checking the news feed…</p></div>
+        <p><a href="https://economictimes.indiatimes.com/markets">Open Economic Times Markets ↗</a></p>
+      </section>
+      <section class="card" aria-labelledby="research-flow">
+        <h2 id="research-flow">What to check next</h2>
+        <ol class="research-steps">
+          <li><strong>Check the timing.</strong><span>Compare the headline’s publication time with the quote timestamp.</span></li>
+          <li><strong>Check the business.</strong><span>Look at revenue, profit and how a company earns money or pays for inputs.</span></li>
+          <li><strong>Test your exposure.</strong><span>See how a hypothetical move would affect your FinSight holdings.</span></li>
+        </ol>
+        <a class="secondary" href="{{ url_for('replay.index', source='paper', scenario='risk_off') }}">Open Portfolio Replay →</a>
+      </section>
+    </div>
+
+    <section class="card full" id="earnings">
+      <div class="heading"><div><h2>Quarterly company results</h2><p>Reported quarter-end figures from Yahoo Finance. Monetary totals are shown in ₹ crore.</p></div></div>
+      <form id="earnings-form" class="research-form">
+        <label for="company">NSE symbol</label>
+        <div><input id="company" list="companies" maxlength="25" value="RELIANCE" required><button class="primary">Show results</button></div>
+        <datalist id="companies">{% for ticker in assets %}<option value="{{ ticker }}">{{ assets[ticker][0] }}</option>{% endfor %}</datalist>
+      </form>
+      <div id="earnings-data" aria-live="polite"></div>
+      <p><a id="paper-company" class="secondary" href="{{ url_for('studio.overview', symbol='RELIANCE') }}#trade">Open RELIANCE paper ticket →</a></p>
+    </section>
+
+    <section class="card full" id="funds">
+      <div class="heading"><h2>Mutual fund explorer</h2><a class="secondary" href="{{ url_for('xray.index') }}">Open Fund X-Ray →</a></div>
+      <p>Search AMFI schemes by name and compare up to three plans by their dated NAV. NAV alone does not measure returns or fund quality.</p>
+      <form id="fund-form" class="research-form">
+        <label for="fund-query">Scheme name or AMFI code</label>
+        <div><input id="fund-query" type="search" value="index fund" maxlength="120"><button class="primary">Search funds</button></div>
+      </form>
+      <nav aria-label="Quick fund searches" class="section-nav">
+      <button type="button" class="secondary" data-search="index fund">Index funds</button>
+      <button type="button" class="secondary" data-search="flexi cap">Flexi cap</button>
+      <button type="button" class="secondary" data-search="mid cap">Mid cap</button>
+      <button type="button" class="secondary" data-search="">Browse all</button></nav>
+      <div id="fund-comparison" aria-live="polite"></div>
+      <script type="application/json" id="offline-funds">{{offline_funds|tojson}}</script>
+      <div id="fund-data" aria-live="polite"></div>
+    </section>
+
+    <section class="card full" id="brokerage">
+      <h2>Compare delivery brokerage</h2>
+      <p>Estimate brokerage only for one executed Indian equity delivery order. Compare total charges using the brokers’ official schedules.</p>
+      <form id="broker-form" class="research-form">
+        <label for="delivery-value">Order value in ₹</label>
+        <div><input id="delivery-value" type="number" min="0.01" step="0.01" value="10000" required><button class="primary">Estimate</button></div>
+      </form>
+      <div class="broker-grid">
+        <a class="quote-card" href="https://groww.in/pricing"><span>Groww · Official pricing ↗</span><strong id="groww-cost">₹10.00</strong></a>
+        <a class="quote-card" href="https://zerodha.com/charges"><span>Zerodha · Official pricing ↗</span><strong>₹0.00</strong></a>
+      </div>
+      <p>Exchange fees, taxes, GST and applicable demat charges can still affect total cost. FinSight orders use virtual cash.</p>
+    </section>
+    <footer>FinSight · Market research and paper investing</footer>
+  </main>
+</body>
+</html>

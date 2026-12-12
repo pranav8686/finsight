@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Calculators{% endblock %}
+{% block content %}
+<h1 class="page-title">Investment calculators</h1>
+
+<div class="range-tabs calc-tabs" id="calc-tabs">
+  <button type="button" data-calc="sip" class="active">SIP</button>
+  <button type="button" data-calc="lump">Lumpsum</button>
+  <button type="button" data-calc="stepup">Step-up SIP</button>
+</div>
+
+<div class="calc-layout">
+  <div class="card calc-inputs">
+    <div class="field" id="f-amount"><label id="l-amount">Monthly investment (₹)</label>
+      <div class="range-row"><input type="range" id="amount-r" min="500" max="200000" step="500" value="10000">
+      <input type="number" id="amount" min="500" step="500" value="10000"></div></div>
+    <div class="field"><label>Expected return (% p.a.)</label>
+      <div class="range-row"><input type="range" id="rate-r" min="1" max="30" step="0.5" value="12">
+      <input type="number" id="rate" min="1" max="30" step="0.5" value="12"></div></div>
+    <div class="field"><label>Time period (years)</label>
+      <div class="range-row"><input type="range" id="years-r" min="1" max="40" step="1" value="10">
+      <input type="number" id="years" min="1" max="40" step="1" value="10"></div></div>
+    <div class="field" id="f-step" hidden><label>Annual step-up (%)</label>
+      <div class="range-row"><input type="range" id="step-r" min="1" max="30" step="1" value="10">
+      <input type="number" id="step" min="1" max="30" step="1" value="10"></div></div>
+    <p class="muted small">Returns are illustrative: markets are not guaranteed to deliver a constant rate.</p>
+  </div>
+
+  <div class="card calc-result">
+    <div class="tiles">
+      <div class="tile"><span class="label">Invested amount</span><b class="mono big" id="r-invested">—</b></div>
+      <div class="tile"><span class="label">Estimated returns</span><b class="mono big positive" id="r-returns">—</b></div>
+      <div class="tile"><span class="label">Total value</span><b class="mono big" id="r-total">—</b></div>
+    </div>
+    <div class="calc-charts">
+      <div class="chart-wrap small"><canvas id="splitChart"></canvas></div>
+      <div class="chart-wrap small"><canvas id="growthChart"></canvas></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='calc.js') }}"></script>{% endblock %}

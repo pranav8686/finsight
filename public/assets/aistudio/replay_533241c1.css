@@ -1,0 +1,33 @@
+.replay-hero h1 { margin-top: 12px; font-size: clamp(28px, 5vw, 64px); line-height: 1.04; letter-spacing: -.065em; color: var(--text); }
+.replay-hero p { margin-top: 10px; font-size: 15px; }
+.replay-tabs, .report-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.replay-tabs [aria-current], .sidebar [aria-current] { color: var(--mint); border-color: currentColor; }
+.replay-layout { display: grid; grid-template-columns: minmax(210px, .8fr) minmax(0, 2fr); gap: 16px; margin: 16px 0; }
+.replay-settings { display: grid; align-content: start; gap: 9px; }
+.replay-settings h2 { margin-bottom: 5px; }
+.replay-settings label { display: block; }
+.replay-settings details { padding: 10px 0; }
+.replay-settings details label { margin-top: 8px; }
+.small-link { color: var(--mint); font-size: 13px; }
+summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+.replay-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.replay-metrics > div { display: grid; align-content: start; gap: 4px; border-top: 1px solid var(--border); padding-top: 10px; }
+.replay-metrics span { font-size: 12px; color: var(--muted); }
+.replay-metrics strong { font-size: clamp(14px, 2vw, 25px); overflow-wrap: anywhere; }
+.replay-chart { height: 230px; margin: 18px 0 8px; }
+.replay-play { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 12px; }
+.replay-play input { grid-column: 1 / -1; accent-color: var(--mint); padding: 0; }
+.replay-play output { color: var(--text); }
+.session-table { margin-top: 12px; }
+.replay-allocation input { width: 90px; }
+.checkbox-label input { width: auto; }
+.report-actions { margin: 0; }
+@media (max-width: 780px) { .replay-layout { grid-template-columns: minmax(0, 1fr); } }
+@media print {
+  :root { color-scheme: light; --text: black; --muted: #313131; --border: #bbb; --card: white; --bg: white; --mint: #104b2e; --red: #832f2f; }
+  body, .hero { background: white; }
+  main { margin: 0; padding: 0; }
+  .sidebar, .replay-tabs, .replay-settings, .replay-play, .report-actions, .replay-allocation { display: none; }
+  .replay-layout { display: block; }
+  .card { break-inside: avoid; }
+}

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FinSight | Investing Studio</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("fs-theme") === "dark" ? "dark" : "light"; } catch (_) {}</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='studio.css') }}">
+  <script defer src="{{ url_for('static', filename='studio.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='product.js') }}"></script>
+<script defer src="{{ url_for('static', filename='trading.js') }}"></script>
+</head>
+<body>
+  {% set equity = account.cash + invested %}
+  {% set gain = realized + invested - cost %}
+  {% include "_product_header.html" %}
+  <main id="overview">
+    <section class="market-overview" aria-labelledby="market-overview-title">
+      <div class="heading"><h1 id="market-overview-title">Market overview</h1><a class="market-link" href="{{ url_for('research.index') }}">Market research â†’</a></div>
+      <div id="market-cards" class="market-cards"><p>Loading index quotesâ€¦</p></div>
+      <p id="market-feed-note" class="market-feed-note">Latest provider quotes may be delayed.</p>
+    </section>
+    <nav class="section-nav" aria-label="Explore sections"><a href="#market">Stocks</a><a href="#portfolio">Holdings</a><a href="#alerts">Alerts</a><a href="#activity">Orders</a><a href="#risk">Scenario Lab</a></nav>
+    <header class="topbar">
+      <span class="mode"><i></i> Paper-trading simulator</span>
+      <div class="day">
+        <span>Replay day {{ account.day }}</span>
+        <form method="post" action="{{ url_for('studio.paper') }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="day" value="{{ account.day }}">
+          <input type="hidden" name="symbol" value="{{ symbol }}">
+          <button class="secondary" name="action" value="advance" {% if account.day >= 365 %}disabled{% endif %}>Next session â†’</button>
+        </form>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="equity-title">
+      <div>
+        <h1 id="equity-title">Portfolio equity</h1>
+        <div class="balance">{{ equity | rupees }}</div>
+        <p><a href="{{ url_for('replay.index') }}">Try the Portfolio Replay demo â†’</a></p>
+        <div class="return {{ 'positive' if gain >= 0 else 'negative' }}">{{ '%+.2f' | format(100 * gain / starting_cash) }}% of opening capital</div>
+      </div>
+      <dl>
+        <div><dt>Buying power</dt><dd>{{ account.cash | rupees }}</dd></div>
+        <div><dt>Holdings value</dt><dd>{{ invested | rupees }}</dd></div>
+        <div><dt>Open P/L</dt><dd>{{ (invested - cost) | rupees }}</dd></div>
+        <div><dt>Realized P/L</dt><dd>{{ realized | rupees }}</dd></div>
+      </dl>
+    </section>
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="notice page-notice {{ category }}" role="status">{{ message }}</div>
+    {% endfor %}
+    <section class="card full">
+      <div class="heading"><h2>Trade an instrument</h2>
+      <form action="{{ url_for('studio.overview') }}#market"><label>Stock or mutual fund
+      <select name="symbol">{% for group in ['Stocks and ETF','Mutual funds'] %}<optgroup label="{{ group }}">{% for ticker, asset in assets.items() if (ticker in funds) == (group == 'Mutual funds') %}<option value="{{ ticker }}" {% if ticker == symbol %}selected{% endif %}>{{ asset[0] }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+      <button class="secondary">Open instrument</button></form></div>
+    </section>
+    <div class="workspace" id="market">
+      <section class="card chart-card" aria-labelledby="chart-title">
+        <div class="heading">
+          <div><h2 id="chart-title">{% if symbol not in funds %}<a href="{{url_for('research.share',exchange='NSE',symbol=symbol)}}">{{ assets[symbol][0] }}</a>{% else %}{{ assets[symbol][0] }}{% endif %}</h2><p>{{ symbol }} Â· {{ assets[symbol][1] }}</p></div>
+          <div class="chart-price"><strong>{{ quotes[symbol] | rupees }}</strong><small>Paper price</small><small data-latest-quote="{{ symbol }}">Market quote loadingâ€¦</small></div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="price-chart" data-primary="{{ symbol }}" role="img" aria-label="{{ symbol }} and NIFTYBEES simulated returns, rebased to the first displayed session"></canvas>
+        </div>
+        <script id="chart-data" type="application/json">{{ series | tojson }}</script>
+        <div class="chart-footer">
+          <div><span class="line-key"></span>{{ symbol }} {% if symbol != 'NIFTYBEES' %}<span class="line-key benchmark"></span>NIFTYBEES{% endif %}</div>
+          <div class="range" aria-label="Chart timeframe"><button type="button" data-days="7">7 sessions</button><button type="button" data-days="30" aria-pressed="true">30 sessions</button></div>
+        </div>
+      </section>
+      <section class="card trade" id="trade" aria-labelledby="trade-title">
+        <h2 id="trade-title">Trade ticket</h2>
+        <p>{{ symbol }} Â· Paper market order</p>
+        <form method="post" action="{{ url_for('studio.paper') }}" data-price="{{ quotes[symbol] }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="day" value="{{ account.day }}">
+          <input type="hidden" name="token" value="{{ trade_token }}">
+          <input type="hidden" name="symbol" value="{{ symbol }}">
+          <label for="quantity">Quantity</label>
+          <input id="quantity" name="quantity" type="number" min="1" max="100000" step="1" value="1" required>
+          <div class="estimate"><span>Estimated order value</span><output id="estimate" for="quantity">{{ quotes[symbol] | rupees }}</output></div>
+          <div class="estimate"><span>Estimated sell P/L before fees</span><output id="sell-pl" data-held="{{ selected.qty if selected else 0 }}" data-cost="{{ selected.cost if selected else 0 }}"></output></div>
+          <p>Replay movement risk: <strong>{{ risk_level }}</strong> Â· Average absolute daily move {{ '%.2f' | format(swing) }}%. Low below 1%, moderate from 1%, high from 2%. Based on simulated sessions.</p>
+          {% if symbol in funds %}<p>Paper fund units use simulated end-of-session values. <a class="market-link" href="/research#funds">Check published AMFI NAVs</a></p>{% endif %}
+          <div class="trade-buttons"><button class="primary" name="action" value="BUY">Buy</button><button class="secondary" name="action" value="SELL">Sell</button></div>
+        </form>
+      </section>
+    </div>
+
+    <div class="workspace" id="instrument-research" data-symbol="{{ symbol }}">
+      {% if symbol not in funds %}<section class="card"><div class="heading"><h2>Market candles Â· {{ symbol }}</h2><select id="candle-scale" aria-label="Candle interval"><option value="5m">5 minutes</option><option value="1h">1 hour</option><option value="1d" selected>1 day</option><option value="1wk">1 week</option></select></div>
+      <p id="candle-status" role="status">Loading market candlesâ€¦</p><div class="chart-wrap" id="candle-wrap" hidden><canvas id="candles" aria-label="Market open, high, low and close"></canvas></div><p id="ohlc"></p>
+      <div id="candle-practice" hidden><button class="secondary" type="button" id="start-practice">Practice on these candles</button>
+        <div id="practice-controls" hidden><p>Interval practice · ₹1,00,000 virtual cash. Orders fill at the displayed close. Changing the interval starts a fresh exercise.</p>
+        <label>Shares<input id="practice-units" type="number" value="1" min="1" step="1"></label>
+        <button class="primary" type="button" id="practice-buy">Buy</button>
+        <button class="secondary" type="button" id="practice-sell">Sell</button>
+        <button class="secondary" type="button" id="practice-next">Next candle →</button>
+        <p id="practice-balance" aria-live="polite"></p></div></div></section>{% endif %}
+      <section class="card"><h2>{{ assets[symbol][0] }} news</h2><div id="stock-news" aria-live="polite">Loading headlinesâ€¦</div>
+      <a class="market-link" href="https://news.google.com/search?q={{ assets[symbol][0]|urlencode }}&amp;hl=en-IN&amp;gl=IN&amp;ceid=IN%3Aen">Browse company news â†—</a></section>
+    </div>
+    <div class="workspace">
+      <section class="card" aria-labelledby="market-title">
+        <div class="heading"><h2 id="market-title">Market watch</h2><input id="filter" type="search" placeholder="Find an asset" aria-label="Filter assets"></div>
+        <label class="watch-filter"><input id="watch-filter" type="checkbox"> Show watchlist only</label>
+        <div class="table-wrap"><table id="market-table">
+          <thead><tr><th scope="col">Asset</th><th scope="col">Market price</th><th scope="col">Paper price</th><th scope="col">Replay move</th><th scope="col">Watch</th></tr></thead>
+          <tbody>{% for ticker, name, sector, quote, move in market %}
+            <tr {% if ticker == symbol %}class="selected"{% endif %}><th scope="row"><a href="{{ url_for('studio.overview', symbol=ticker, scenario=scenario) ~ '#market' if ticker in funds else url_for('research.share',exchange='NSE',symbol=ticker,name=name) }}">{{ ticker }}<small>{{ name }}</small></a></th><td data-market-quote="{{ ticker }}">â€¦</td><td>{{ quote | rupees }}</td><td class="{{ 'positive' if move >= 0 else 'negative' }}">{{ '%+.2f' | format(move) }}%</td><td><button type="button" class="watch-button" data-watch="{{ ticker }}" aria-label="Watch {{ ticker }}" aria-pressed="false">â˜†</button></td></tr>
+          {% endfor %}</tbody>
+        </table></div>
+        <p id="no-results" hidden>No assets match. Add stars to your watchlist or clear the filters.</p>
+      </section>
+      <section class="card risk" id="risk" aria-labelledby="risk-title">
+        <h2 id="risk-title">Scenario lab</h2>
+        <p><a class="secondary" href="{{ url_for('replay.index', source='paper') }}">Compare two allocations â†’</a></p>
+        <p>Stress-test your current holdings against a hypothetical market move.</p>
+        <form action="{{ url_for('studio.overview') }}#risk">
+          <input type="hidden" name="symbol" value="{{ symbol }}">
+          <label for="scenario">Market scenario</label>
+          <select id="scenario" name="scenario">{% for key, item in scenarios.items() %}
+            <option value="{{ key }}" {% if key == scenario %}selected{% endif %}>{{ item[0] }}</option>
+          {% endfor %}</select>
+          <button class="secondary" type="submit">Run scenario â†’</button>
+        </form>
+        <div class="impact"><span>Estimated equity impact</span><strong class="{{ 'positive' if scenario_delta >= 0 else 'negative' }}">{{ scenario_delta | rupees }}</strong></div>
+        {% if scenarios[scenario][1] %}
+          <p>{% for ticker, shock in scenarios[scenario][1].items() %}{{ ticker }} {{ '%+.0f' | format(shock * 100) }}%{% if not loop.last %} Â· {% endif %}{% endfor %}</p>
+        {% endif %}
+        <h3>Sector exposure</h3>
+        {% for sector, value in sectors | dictsort %}
+          <div class="allocation"><span>{{ sector }}</span><span>{{ '%.1f' | format(100 * value / invested) }}%</span><progress max="{{ invested }}" value="{{ value }}"></progress></div>
+        {% else %}<p>Place a paper trade to see your exposure.</p>{% endfor %}
+      </section>
+    </div>
+    <section class="card full" id="portfolio">
+      <div class="heading"><div><h2>Portfolio performance</h2><p>Trading performance on opening capital, excluding wallet transfers.</p></div></div>
+      <div class="chart-wrap"><canvas id="portfolio-chart" data-primary="Portfolio" role="img" aria-label="Portfolio equity return compared with the NIFTYBEES benchmark"></canvas></div>
+      <script id="portfolio-data" type="application/json">{{ {"Portfolio": equity_series, "NIFTYBEES": history_benchmark} | tojson }}</script>
+      <div class="chart-footer"><div><span class="line-key"></span>Portfolio <span class="line-key benchmark"></span>NIFTYBEES</div></div>
+      <h3>Holdings</h3>
+      {% if positions %}
+      <div class="table-wrap"><table><thead><tr><th>Asset</th><th>Quantity</th><th>Cost basis</th><th>Market value</th><th>Open P/L</th></tr></thead>
+        <tbody>{% for holding in positions %}<tr><th scope="row"><a href="{{ url_for('studio.overview', symbol=holding.symbol) ~ '#market' if holding.symbol in funds else url_for('research.share',exchange='NSE',symbol=holding.symbol) }}">{{ holding.symbol }}</a></th><td>{{ holding.qty }}</td><td>{{ holding.cost | rupees }}</td><td>{{ holding.value | rupees }}</td><td class="{{ 'positive' if holding.value >= holding.cost else 'negative' }}">{{ (holding.value - holding.cost) | rupees }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<p>Your first buy will appear here.</p>{% endif %}
+    </section>
+    <section class="card full" id="alerts">
+      <h2>Price alerts</h2>
+      <form class="alert-form" method="post" action="{{ url_for('studio.paper') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Asset<select name="symbol">{% for ticker in assets %}
+          <option {% if ticker == symbol %}selected{% endif %}>{{ ticker }}</option>
+        {% endfor %}</select></label>
+        <label>Trigger<select name="direction"><option value="above">At or above</option><option value="below">At or below</option></select></label>
+        <label>Target price in â‚¹<input name="target" type="number" min="0.01" max="1000000" step="0.01" required></label>
+        <button class="secondary" name="action" value="add_alert">Add alert</button>
+      </form>
+      {% if alerts %}
+        <div class="table-wrap"><table><thead><tr><th>Asset</th><th>Target</th><th>Status</th><th>Manage</th></tr></thead>
+        <tbody>{% for alert in alerts %}
+          <tr><th scope="row">{{ alert.symbol }}</th><td>{{ alert.direction | capitalize }} {{ alert.target | rupees }}</td>
+            <td>{% if alert.triggered_day is not none %}<span class="positive">Triggered on day {{ alert.triggered_day }}</span>{% else %}Watching{% endif %}</td>
+            <td><form method="post" action="{{ url_for('studio.paper') }}">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="symbol" value="{{ symbol }}">
+              <input type="hidden" name="alert_id" value="{{ alert.id }}">
+              <button class="secondary" name="action" value="remove_alert" aria-label="Remove {{ alert.symbol }} alert">Remove</button>
+            </form></td>
+          </tr>
+        {% endfor %}</tbody></table></div>
+      {% else %}<p>Alerts are checked against the current quote and each replay session.</p>{% endif %}
+    </section>
+    <section class="card full" id="activity">
+      <div class="heading"><h2>Recent activity</h2><a class="secondary" href="{{ url_for('studio.statement') }}">Export CSV</a></div>
+      {% if orders %}
+      <div class="table-wrap"><table><thead><tr><th>Day</th><th>Asset</th><th>Side</th><th>Quantity</th><th>Fill price</th><th>Cash after</th></tr></thead>
+        <tbody>{% for order in orders %}<tr><td>{{ order.day }}</td><th scope="row">{{ order.symbol }}</th><td>{{ order.side }}</td><td>{{ order.qty }}</td><td>{{ order.price | rupees }}</td><td>{{ order.cash_after | rupees }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<p>Completed paper orders will appear here.</p>{% endif %}
+    </section>
+    {% if has_market_explorer %}<p class="market-feed-note"><a href="{{ url_for('features.home') }}">Open extended stocks and funds explorer â†’</a></p>{% endif %}
+    <footer>FinSight Â· Simulated Indian market prices and virtual money</footer>
+  </main>
+</body>
+</html>
+

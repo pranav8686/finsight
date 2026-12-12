@@ -1,0 +1,17 @@
+<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{rooms[room]}} | FinSight</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<link rel="stylesheet" href="{{url_for('static',filename='studio.css')}}"><script defer src="{{url_for('static',filename='product.js')}}"></script></head>
+<body>{% include "_product_header.html" %}<main class="market-overview">
+<div class="heading"><h1>{{rooms[room]}}</h1><a class="market-link" href="{{url_for('research.articles')}}">Market articles ↗</a></div>
+<nav class="section-nav">{% for code,name in rooms.items() %}<a href="{{url_for('community.room_view',room=code)}}" {% if room==code %}aria-current="page"{% endif %}>{{name}}</a>{% endfor %}</nav>
+{% if room=='traders' %}<nav class="section-nav"><a href="{{url_for('studio.overview')}}#market">Trading desk</a><a href="{{url_for('replay.index')}}">Portfolio replay</a><a href="{{url_for('research.ipo_desk')}}">IPO calendar</a></nav>{% endif %}
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+{% if session.member %}<details class="card full"><summary>Start a discussion</summary><form method="post"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="action" value="post"><label>Title<input name="title" maxlength="120" required></label><label>Discussion<textarea name="body" maxlength="3000" rows="4" required></textarea></label><button class="primary">Post discussion</button></form></details>
+{% else %}<p class="full"><a class="market-link" href="{{url_for('portfolio.account',mode='signin')}}">Sign in</a> to post, reply or vote.</p>{% endif %}
+<nav class="section-nav"><a href="?sort=new">Newest</a><a href="?sort=top">Top voted</a></nav>
+<div id="discussion">{% include "_discussion.html" %}</div>
+{% if thread and session.member %}<form class="card full" method="post"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="thread" value="{{thread.id}}"><input type="hidden" name="action" value="reply"><label>Reply<textarea name="body" rows="3" maxlength="3000" required></textarea></label><button class="primary">Post reply</button></form>{% endif %}
+<footer>Public discussions · Times in UTC · Refreshes every 15 seconds</footer>
+</main><script>
+setInterval(async()=>{if(document.hidden)return;try{const url=new URL(location.href);url.searchParams.set("fragment","1");const r=await fetch(url,{signal:AbortSignal.timeout(8000)});if(r.ok)document.querySelector("#discussion").innerHTML=await r.text()}catch(e){}},15000);
+</script></body></html>

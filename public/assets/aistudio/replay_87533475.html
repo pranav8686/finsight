@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portfolio Replay | FinSight</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("fs-theme") === "dark" ? "dark" : "light"; } catch (_) {}</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='studio.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='replay.css') }}">
+  <script defer src="{{ url_for('static', filename='replay.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='product.js') }}"></script>
+</head>
+<body>
+  {% include "_product_header.html" %}
+
+  <main>
+    <header class="hero replay-hero">
+      <span class="mode"><i></i> Portfolio Replay</span>
+      <h1>Same event. Two portfolios.</h1>
+      <p>Change the allocation and see which holdings explain the difference.</p>
+      <nav class="replay-tabs" aria-label="Portfolio source">
+        <a class="secondary" {% if source == 'demo' %}aria-current="page"{% endif %} href="{{ url_for('replay.index', source='demo', scenario=scenario) }}">Judge demo</a>
+        <a class="secondary" {% if source == 'paper' %}aria-current="page"{% endif %} href="{{ url_for('replay.index', source='paper', scenario=scenario) }}">My paper portfolio</a>
+        <a class="secondary" {% if source == 'import' %}aria-current="page"{% endif %} href="{{ url_for('replay.index', source='import', scenario=scenario) }}">Import holdings</a>
+      </nav>
+    </header>
+
+    {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('replay.index') }}">
+      <input type="hidden" name="source" value="{{ source }}">
+      <input type="hidden" name="original" value="{{ original_input | tojson | forceescape }}">
+      <input type="hidden" name="history_data" value="{{ history_input }}">
+      <div class="replay-layout">
+        <section class="card replay-settings" aria-labelledby="settings-title">
+          <h2 id="settings-title">Replay controls</h2>
+          <label for="scenario">Hypothetical scenario</label>
+          <select name="scenario" id="scenario">
+            {% for key, item in scenarios.items() %}<option value="{{ key }}" {% if key == scenario %}selected{% endif %}>{{ item[0] }}</option>{% endfor %}
+          </select>
+          <label for="intensity">Shock intensity (%)</label>
+          <input id="intensity" name="intensity" type="number" min="25" max="200" value="{{ intensity }}" required>
+          {% if source == 'import' %}
+          <label for="holdings">Holdings CSV</label>
+          <input id="holdings" name="holdings" type="file" accept=".csv,text/csv">
+          <a class="small-link" href="{{ url_for('replay.holdings_template') }}">Download holdings template ↓</a>
+          <label for="cash">Available cash (₹)</label>
+          <input id="cash" name="cash" type="number" min="0" max="1000000000" step="0.01" value="{{ cash_input }}" required>
+          <button class="secondary" name="action" value="load">Preview holdings</button>
+          {% endif %}
+          <details {% if historical %}open{% endif %}>
+            <summary>Replay with historical prices</summary>
+            <p>Upload daily closes you have permission to use. Include every held symbol on each of 2–60 dates.</p>
+            <label for="history">CSV with date, symbol, close</label>
+            <input id="history" name="history" type="file" accept=".csv,text/csv">
+            {% if historical %}<p>Uploaded closes are active for this comparison.</p><label class="checkbox-label"><input type="checkbox" name="clear_history" value="1"> Return to hypothetical prices</label>{% endif %}
+          </details>
+          <button class="primary" name="action" value="compare">Run comparison →</button>
+        </section>
+
+        <section class="card replay-results" aria-labelledby="outcome-title">
+          <div class="heading">
+            <div><h2 id="outcome-title">Equity through the event</h2><p>{% if historical %}User-supplied closing prices{% else %}{{ scenarios[scenario][0] }} · illustrative simulation{% endif %}</p></div>
+            {% if result %}<span class="mode">Starting equity {{ result.equity | rupees }}</span>{% endif %}
+          </div>
+          {% if result %}
+          {% set final = result.timeline[-1] %}
+          <div class="replay-metrics">
+            <div><span>Original outcome</span><strong>{{ final.original | rupees }}</strong><small>{{ (final.original - result.equity) | rupees }} P/L</small></div>
+            <div><span>Revised outcome</span><strong>{{ final.revised | rupees }}</strong><small>{{ (final.revised - result.equity) | rupees }} P/L</small></div>
+            <div><span>Revised minus original</span><strong class="{{ 'positive' if result.difference >= 0 else 'negative' }}">{{ result.difference | rupees }}</strong><small>{{ '%+.2f' | format(100 * result.difference / result.equity) if result.equity else '0.00' }}% of starting equity</small></div>
+          </div>
+          <script id="replay-data" type="application/json">{{ result.timeline | tojson }}</script>
+          <div class="replay-chart"><canvas id="replay-chart" role="img" aria-label="Original and revised portfolio equity across replay stages. Exact values are in the session table."></canvas></div>
+          <div class="replay-play">
+            <button class="secondary" type="button" id="play">▶ Play replay</button>
+            <label for="session-step">Replay stage <output id="current-stage"></output></label>
+            <input id="session-step" type="range" min="0" max="{{ result.timeline | length - 1 }}" value="{{ result.timeline | length - 1 }}">
+          </div>
+          <details class="session-table">
+            <summary>View session values</summary>
+            <table><thead><tr><th>Stage</th><th>Original</th><th>Revised</th></tr></thead>
+            <tbody>{% for point in result.timeline %}<tr><th scope="row">{{ point.label }}</th><td>{{ point.original | rupees }}</td><td>{{ point.revised | rupees }}</td></tr>{% endfor %}</tbody></table>
+          </details>
+          {% else %}
+          <p>Preview holdings or run a valid comparison to display the two portfolios.</p>
+          {% endif %}
+        </section>
+      </div>
+
+      <section class="card full replay-allocation">
+        <div class="heading"><div><h2>Change the allocation</h2><p>Both portfolios start with the same equity. Unallocated money stays in cash.</p></div><button class="primary" name="action" value="compare">Apply allocation →</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Holding</th><th>Starting price</th><th>Original units</th><th>Revised units</th></tr></thead>
+          <tbody>{% for symbol, asset in assets.items() %}<tr>
+            <th scope="row">{{ symbol }}<small>{{ asset[1] }}</small></th>
+            <td>{{ quotes[symbol] | rupees if symbol in quotes else '—' }}</td>
+            <td>{{ original.get(symbol, 0) }}</td>
+            <td><input type="number" name="qty_{{ symbol }}" min="0" max="100000" value="{{ revised.get(symbol, 0) }}" aria-label="Revised {{ symbol }} units" required></td>
+          </tr>{% endfor %}</tbody>
+        </table></div>
+        {% if result %}<p>Cash remaining · Original {{ result.cash[0] | rupees }} · Revised {{ result.cash[1] | rupees }}</p>{% endif %}
+      </section>
+
+      {% if result %}
+      <section class="card full replay-attribution">
+        <div class="heading">
+          <h2>What drove the difference?</h2>
+          <div class="report-actions"><button class="secondary" name="action" value="export">Export CSV ↓</button><button class="secondary" id="print-replay" type="button">Print summary</button></div>
+        </div>
+        {% if result.rows %}
+          <div class="table-wrap"><table>
+            <thead><tr><th>Holding</th><th>Price move</th><th>Original impact</th><th>Revised impact</th><th>Difference</th></tr></thead>
+            <tbody>{% for row in result.rows %}<tr>
+              <th scope="row">{{ row.symbol }}</th><td>{{ '%+.2f' | format(row.price_change) }}%</td>
+              <td>{{ row.original | rupees }}</td><td>{{ row.revised | rupees }}</td>
+              <td class="{{ 'positive' if row.delta >= 0 else 'negative' }}">{{ row.delta | rupees }}</td>
+            </tr>{% endfor %}</tbody>
+          </table></div>
+        {% else %}<p>Both allocations hold cash only.</p>{% endif %}
+        <p>Fixed holdings and cash at each replay stage. The comparison excludes taxes, fees and corporate actions.</p>
+      </section>
+      {% endif %}
+    </form>
+    <footer>FinSight · Portfolio analysis and paper investing</footer>
+  </main>
+</body>
+</html>

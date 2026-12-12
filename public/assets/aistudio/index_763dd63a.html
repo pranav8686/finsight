@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fs-theme')||'light');}catch(e){}})();</script>
+<title>Data explorer — FinSight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- Live clock + market status -->
+  <div class="clock-bar">
+    <span id="live-clock">--:--:--</span>
+    <span id="live-date">Loading date…</span>
+    <span id="market-status" class="market-status">●</span>
+  </div>
+
+  <!-- Live ticker tape -- populated and refreshed by script.js every 30s -->
+  <div class="ticker-tape">
+    <div class="ticker-track" id="ticker-track">
+      <span class="ticker-item">Loading live market data…</span>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <header class="topbar">
+    <div class="wordmark">
+      <span class="dot"></span>
+      FinSight
+      <span class="wordmark-sub">Portfolio Intelligence Terminal</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="overview">Overview</button>
+      <button class="tab-btn" data-tab="portfolios">Portfolios</button>
+      <button class="tab-btn" data-tab="myportfolio">My Portfolio</button>
+      <button class="tab-btn" data-tab="queries">Query Showcase</button>
+      <button class="tab-btn" data-tab="mongo">MongoDB Insights</button>
+      <a href="{{ url_for('features.home') }}" class="tab-btn markets-link">Explore ↗</a>
+    </nav>
+    <div class="auth-links">
+      <button id="theme-toggle" class="icon-btn" type="button" title="Switch light / dark theme" aria-label="Switch theme">◐</button>
+      {% if data.logged_in %}
+        <span class="auth-greeting">Hi, {{ data.investor_name }}</span>
+        <a href="{{ url_for('logout') }}" class="btn-secondary small">Logout</a>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="btn-secondary small">Login</a>
+        <a href="{{ url_for('signup') }}" class="btn-primary small">Sign Up</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ===================== OVERVIEW ===================== -->
+    <section id="overview" class="tab-panel active">
+      <div class="action-bar">
+        <form method="POST" action="{{ url_for('fetch_live_prices') }}">
+          <button type="submit" class="btn-primary btn-live">📡 Fetch Live NSE Prices</button>
+        </form>
+        <form method="POST" action="{{ url_for('simulate_market') }}">
+          <button type="submit" class="btn-secondary">⟳ Simulate Market Tick</button>
+        </form>
+        <span class="action-hint">Live prices pull real NSE data via Yahoo Finance. Outside market hours (9:15am–3:30pm IST, weekdays) this shows the last traded close, which is expected market behavior.</span>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-label">Investors</span>
+          <span class="stat-value">{{ data.overview.investors }}</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Portfolios</span>
+          <span class="stat-value">{{ data.overview.portfolios }}</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Assets Tracked</span>
+          <span class="stat-value">{{ data.overview.assets }}</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Transactions</span>
+          <span class="stat-value">{{ data.overview.transactions }}</span>
+        </div>
+        <div class="stat-card highlight">
+          <span class="stat-label">Total Invested</span>
+          <span class="stat-value">₹{{ "{:,.0f}".format(data.overview.total_invested) }}</span>
+        </div>
+      </div>
+
+      <h2 class="section-title">Sector Allocation</h2>
+      <div class="panel">
+        <table>
+          <thead>
+            <tr><th>Sector</th><th># Assets</th><th>Invested Value</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% set max_val = data.q_sector_totals[0].total_invested if data.q_sector_totals else 1 %}
+            {% for row in data.q_sector_totals %}
+            <tr>
+              <td>{{ row.sector_name }}</td>
+              <td class="mono">{{ row.num_assets }}</td>
+              <td class="mono">₹{{ "{:,.0f}".format(row.total_invested) }}</td>
+              <td class="bar-cell">
+                <div class="bar" style="width: {{ (row.total_invested / max_val * 100)|round(1) }}%"></div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== PORTFOLIOS ===================== -->
+    <section id="portfolios" class="tab-panel">
+
+      <h2 class="section-title">Place a New Transaction</h2>
+      <div class="panel form-panel">
+        <form method="POST" action="{{ url_for('add_transaction') }}" class="inline-form">
+          <div class="form-field">
+            <label>Portfolio</label>
+            <select name="portfolio_id" required>
+              {% for p in data.portfolio_list %}
+              <option value="{{ p.portfolio_id }}">{{ p.portfolio_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Asset</label>
+            <select name="asset_id" required>
+              {% for a in data.asset_list %}
+              <option value="{{ a.asset_id }}">{{ a.symbol }} — {{ a.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Type</label>
+            <select name="txn_type" required>
+              <option value="BUY">BUY</option>
+              <option value="SELL">SELL</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Quantity</label>
+            <input type="number" name="quantity" step="0.0001" min="0.0001" required>
+          </div>
+          <div class="form-field">
+            <label>Price (₹)</label>
+            <input type="number" name="price" step="0.01" min="0.01" required>
+          </div>
+          <button type="submit" class="btn-primary">Place Transaction</button>
+        </form>
+      </div>
+
+      <h2 class="section-title">Update Investor KYC Status</h2>
+      <div class="panel form-panel">
+        <form method="POST" action="{{ url_for('update_kyc') }}" class="inline-form">
+          <div class="form-field">
+            <label>Investor</label>
+            <select name="investor_id" required>
+              {% for i in data.investor_list %}
+              <option value="{{ i.investor_id }}">{{ i.name }} (currently {{ i.kyc_status }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-field">
+            <label>New Status</label>
+            <select name="kyc_status" required>
+              <option value="VERIFIED">VERIFIED</option>
+              <option value="PENDING">PENDING</option>
+              <option value="REJECTED">REJECTED</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-primary">Update Status</button>
+        </form>
+      </div>
+
+      <h2 class="section-title">Portfolio Summary</h2>
+      <div class="panel">
+        <table>
+          <thead>
+            <tr><th>Portfolio</th><th>Investor</th><th># Assets</th><th>Total Invested</th></tr>
+          </thead>
+          <tbody>
+            {% for row in data.portfolios %}
+            <tr>
+              <td>{{ row.portfolio_name }}</td>
+              <td>{{ row.investor_name }}</td>
+              <td class="mono">{{ row.num_assets }}</td>
+              <td class="mono">₹{{ "{:,.0f}".format(row.total_invested) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="section-title">Top Holdings</h2>
+      <div class="panel">
+        <table>
+          <thead>
+            <tr><th>Investor</th><th>Portfolio</th><th>Symbol</th><th>Sector</th><th>Qty</th><th>Value</th></tr>
+          </thead>
+          <tbody>
+            {% for row in data.holdings %}
+            <tr>
+              <td>{{ row.investor_name }}</td>
+              <td>{{ row.portfolio_name }}</td>
+              <td class="mono symbol">{{ row.symbol }}</td>
+              <td>{{ row.sector_name }}</td>
+              <td class="mono">{{ row.quantity }}</td>
+              <td class="mono">₹{{ "{:,.0f}".format(row.invested_value) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== MY PORTFOLIO (Groww-style) ===================== -->
+    <section id="myportfolio" class="tab-panel">
+      {% if data.logged_in %}
+
+        <div class="portfolio-hero">
+          <div class="hero-main">
+            <span class="hero-label">Current Value</span>
+            <span class="hero-value">₹{{ "{:,.2f}".format(data.my_total_current) }}</span>
+            <span class="hero-change {{ 'positive' if data.my_day_change >= 0 else 'negative' }}">
+              {{ '▲' if data.my_day_change >= 0 else '▼' }}
+              ₹{{ "{:,.2f}".format(data.my_day_change|abs) }}
+              ({{ "%.2f"|format(data.my_day_change_pct|abs) }}%) today
+            </span>
+          </div>
+          <div class="hero-side">
+            <div class="hero-stat">
+              <span class="stat-label">Invested</span>
+              <span class="stat-value small">₹{{ "{:,.0f}".format(data.my_total_invested) }}</span>
+            </div>
+            <div class="hero-stat">
+              <span class="stat-label">Total Returns</span>
+              <span class="stat-value small {{ 'positive' if data.my_gain_loss >= 0 else 'negative' }}">
+                {{ '+' if data.my_gain_loss >= 0 else '' }}₹{{ "{:,.0f}".format(data.my_gain_loss) }}
+                ({{ "%.2f"|format(data.my_gain_loss_pct) }}%)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid">
+          <div class="panel chart-panel">
+            <h3 class="chart-title">Sector Allocation</h3>
+            <canvas id="sectorAllocChart"></canvas>
+          </div>
+          <div class="panel chart-panel">
+            <h3 class="chart-title">Gain / Loss by Holding</h3>
+            <canvas id="gainLossChart"></canvas>
+          </div>
+        </div>
+
+        <h2 class="section-title">My Holdings</h2>
+        <div class="panel">
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th><th>Sector</th><th>Qty</th><th>Avg Buy</th>
+                <th>LTP</th><th>Day Chg</th><th>Current Value</th><th>Returns</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for h in data.my_holdings %}
+              <tr>
+                <td class="mono symbol">{{ h.symbol }}</td>
+                <td>{{ h.sector_name }}</td>
+                <td class="mono">{{ h.quantity }}</td>
+                <td class="mono">₹{{ "{:,.2f}".format(h.avg_buy_price) }}</td>
+                <td class="mono">
+                  {% if h.current_price %}₹{{ "{:,.2f}".format(h.current_price) }}{% else %}—{% endif %}
+                </td>
+                <td class="mono {{ 'positive' if h.day_change_pct >= 0 else 'negative' }}">
+                  {{ "%.2f"|format(h.day_change_pct) }}%
+                </td>
+                <td class="mono">₹{{ "{:,.0f}".format(h.current_value) }}</td>
+                <td class="mono {{ 'positive' if h.gain_loss >= 0 else 'negative' }}">
+                  {{ '+' if h.gain_loss >= 0 else '' }}₹{{ "{:,.0f}".format(h.gain_loss) }}
+                  ({{ "%.1f"|format(h.gain_loss_pct) }}%)
+                </td>
+              </tr>
+              {% endfor %}
+              {% if not data.my_holdings %}
+              <tr><td colspan="8" class="empty-state">
+                You don't hold any assets yet. Use the "Place a New Transaction" form on the Portfolios tab to buy your first stock.
+              </td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+
+        <script id="my-portfolio-chart-data" type="application/json">
+          {
+            "sectorAlloc": {{ data.my_sector_alloc | tojson }},
+            "holdingLabels": {{ data.my_holdings | map(attribute='symbol') | list | tojson }},
+            "holdingGainLoss": {{ data.my_holdings | map(attribute='gain_loss') | map('float') | list | tojson }}
+          }
+        </script>
+
+      {% else %}
+        <div class="login-prompt">
+          <h2>Log in to see your personal portfolio</h2>
+          <p>Your holdings, live gains/losses, and allocation charts will appear here — Groww-style — once you're logged in.</p>
+          <div class="login-prompt-actions">
+            <a href="{{ url_for('login') }}" class="btn-primary">Log In</a>
+            <a href="{{ url_for('signup') }}" class="btn-secondary">Sign Up</a>
+          </div>
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- ===================== QUERY SHOWCASE ===================== -->
+    <section id="queries" class="tab-panel">
+
+      <div class="query-card">
+        <div class="query-header">
+          <span class="query-tag">JOIN</span>
+          <span class="query-title">Assets by Sector</span>
+        </div>
+        <pre class="query-sql">SELECT a.symbol, a.name, a.asset_type, s.sector_name
+FROM asset a JOIN sector s ON a.sector_id = s.sector_id;</pre>
+        <div class="panel">
+          <table>
+            <thead><tr><th>Symbol</th><th>Name</th><th>Type</th><th>Sector</th></tr></thead>
+            <tbody>
+              {% for row in data.q_assets_by_sector %}
+              <tr>
+                <td class="mono symbol">{{ row.symbol }}</td>
+                <td>{{ row.name }}</td>
+                <td>{{ row.asset_type }}</td>
+                <td>{{ row.sector_name }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="query-card">
+        <div class="query-header">
+          <span class="query-tag">AGGREGATE</span>
+          <span class="query-title">Total Invested per Sector</span>
+        </div>
+        <pre class="query-sql">SELECT s.sector_name, COUNT(DISTINCT a.asset_id), SUM(h.quantity * h.avg_buy_price)
+FROM sector s JOIN asset a ON ... JOIN holding h ON ...
+GROUP BY s.sector_id;</pre>
+        <div class="panel">
+          <table>
+            <thead><tr><th>Sector</th><th># Assets</th><th>Total Invested</th></tr></thead>
+            <tbody>
+              {% for row in data.q_sector_totals %}
+              <tr>
+                <td>{{ row.sector_name }}</td>
+                <td class="mono">{{ row.num_assets }}</td>
+                <td class="mono">₹{{ "{:,.0f}".format(row.total_invested) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="query-card">
+        <div class="query-header">
+          <span class="query-tag">SUBQUERY</span>
+          <span class="query-title">Investors Above Average Transaction Value</span>
+        </div>
+        <pre class="query-sql">SELECT i.name, SUM(t.quantity * t.price) AS total_txn_value
+FROM investor i JOIN portfolio p ... JOIN transaction_tbl t ...
+GROUP BY i.investor_id
+HAVING SUM(t.quantity * t.price) > (SELECT AVG(...) FROM (...) sub);</pre>
+        <div class="panel">
+          <table>
+            <thead><tr><th>Investor</th><th>Total Transaction Value</th></tr></thead>
+            <tbody>
+              {% for row in data.q_top_investors %}
+              <tr>
+                <td>{{ row.name }}</td>
+                <td class="mono">₹{{ "{:,.0f}".format(row.total_txn_value) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================== MONGODB ===================== -->
+    <section id="mongo" class="tab-panel">
+      {% if not data.mongo_ok %}
+      <div class="card"><b>MongoDB is not reachable.</b>
+        <span class="muted">Start the MongoDB service (Compass should connect to localhost:27017) and refresh — the rest of the app works without it.</span></div>
+      {% endif %}
+      <div class="stat-grid small">
+        <div class="stat-card">
+          <span class="stat-label">News Articles</span>
+          <span class="stat-value">{{ data.news_count }}</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Activity Log Entries</span>
+          <span class="stat-value">{{ data.activity_count }}</span>
+        </div>
+      </div>
+
+      <h2 class="section-title">Sentiment by Ticker</h2>
+      <div class="panel">
+        <table>
+          <thead><tr><th>Ticker</th><th>Avg Sentiment</th><th># Articles</th></tr></thead>
+          <tbody>
+            {% for row in data.sentiment_by_ticker %}
+            <tr>
+              <td class="mono symbol">{{ row['_id'] }}</td>
+              <td class="mono {{ 'positive' if row.avg_sentiment > 0 else 'negative' if row.avg_sentiment < 0 else '' }}">
+                {{ "%.2f"|format(row.avg_sentiment) }}
+              </td>
+              <td class="mono">{{ row.num_articles }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="section-title">Latest News</h2>
+      <div class="news-list">
+        {% for article in data.news %}
+        <div class="news-item">
+          <div class="news-meta">
+            <span class="news-source">{{ article.source.name }}</span>
+            <span class="news-sentiment {{ 'positive' if article.sentiment_score > 0.1 else 'negative' if article.sentiment_score < -0.1 else 'neutral' }}">
+              {{ article.sentiment_label }}
+            </span>
+          </div>
+          <div class="news-headline">{{ article.headline }}</div>
+          <div class="news-tickers">
+            {% for t in article.tickers %}<span class="chip">{{ t }}</span>{% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <h2 class="section-title">User Activity Breakdown</h2>
+      <div class="panel">
+        <table>
+          <thead><tr><th>Action Type</th><th>Count</th></tr></thead>
+          <tbody>
+            {% for row in data.activity_by_type %}
+            <tr>
+              <td>{{ row['_id'] }}</td>
+              <td class="mono">{{ row.count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+  FinSight · Paper investing and market research
+  </footer>
+
+  <script src="{{ url_for('static', filename='common.js') }}"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

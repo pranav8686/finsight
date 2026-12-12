@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fs-theme')||'light');}catch(e){}})();</script>
+<title>Connect to MySQL — FinSight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-body">
+  <div class="auth-card">
+    <div class="wordmark auth-wordmark"><span class="dot"></span> FinSight</div>
+    <h1 class="auth-title">Connect to MySQL</h1>
+    <p class="auth-subtitle">FinSight could not log in to your MySQL server. Enter the same user and password you use in MySQL Workbench.</p>
+
+    {% if error %}<p class="negative" style="font-size:13px;margin-bottom:14px">{{ error }}</p>{% endif %}
+
+    <form method="POST" class="auth-form">
+      <div class="form-field full"><label>MySQL user</label>
+        <input type="text" name="user" value="{{ user }}" required></div>
+      <div class="form-field full"><label>MySQL password</label>
+        <input type="password" name="password" autofocus></div>
+      <label style="font-size:13px;color:var(--text-dim)"><input type="checkbox" name="remember" value="1" checked> Remember it on this computer (saved in config.local.json)</label>
+      <button type="submit" class="btn-primary full">Connect</button>
+    </form>
+    <p class="auth-switch">Leave the password empty only if your MySQL root user has none.</p>
+  </div>
+</body>
+</html>

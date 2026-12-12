@@ -1,0 +1,41 @@
+<header class="site-nav">
+  <a class="brand" href="{{ url_for('studio.overview') }}"><span class="dot"></span>FinSight</a>
+
+  <nav class="nav-links">
+    <a href="{{ url_for('features.home') }}" class="{{ 'active' if request.endpoint == 'features.home' }}">Explore</a>
+    <a href="{{ url_for('markets') }}" class="{{ 'active' if request.endpoint == 'markets' }}">Stocks &amp; Funds</a>
+    <a href="{{ url_for('features.watchlist') }}" class="{{ 'active' if request.endpoint == 'features.watchlist' }}">Watchlist</a>
+    <a href="{{ url_for('studio.overview') }}#portfolio">Portfolio</a>
+    <a href="{{ url_for('features.orders') }}" class="{{ 'active' if request.endpoint == 'features.orders' }}">Orders</a>
+    <a href="{{ url_for('features.alerts') }}" class="{{ 'active' if request.endpoint == 'features.alerts' }}">Alerts</a>
+    <a href="{{ url_for('features.calculators') }}" class="{{ 'active' if request.endpoint == 'features.calculators' }}">Calculators</a>
+    <a href="{{ url_for('dashboard') }}">Data explorer</a>
+  </nav>
+
+  <div class="nav-search">
+    <input id="global-search" type="search" placeholder="Search stocks &amp; mutual funds" autocomplete="off" aria-label="Search">
+    <div class="search-dropdown" hidden></div>
+  </div>
+
+  <div class="nav-right">
+    <button id="theme-toggle" class="icon-btn" type="button" title="Switch light / dark theme" aria-label="Switch theme">◐</button>
+    {% if session.get('investor_id') %}
+      <span class="auth-greeting">Hi, {{ session.get('investor_name') }}</span>
+      <a href="{{ url_for('logout') }}" class="btn-secondary small">Logout</a>
+    {% else %}
+      <a href="{{ url_for('login') }}" class="btn-secondary small">Login</a>
+      <a href="{{ url_for('signup') }}" class="btn-primary small">Sign Up</a>
+    {% endif %}
+  </div>
+</header>
+
+<div class="clock-bar">
+  <span id="live-clock">--:--:--</span>
+  <span id="live-date">Loading date…</span>
+  <span id="market-status" class="market-status">●</span>
+</div>
+<div class="ticker-tape">
+  <div class="ticker-track" id="ticker-track">
+    <span class="ticker-item">Loading live market data…</span>
+  </div>
+</div>
